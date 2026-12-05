@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -211,8 +211,8 @@ negative-log-likelihood collapses to something absurdly clean:</p>
 <blockquote>
 <p>∂loss / ∂logits[j] = probs[j] − (1 if j == y else 0)</p>
 </blockquote>
-<p>The gradient on each score is <em>the probability the model gave
-it, minus one for the correct answer</em>. If the model gave the true token
+<p>The gradient on each token’s score is <em>the probability the model gave that
+token, minus one if the token is correct</em>. If the model gave the true token
 0.2, its gradient is 0.2 − 1 = −0.8: push that score up, hard. If it gave a
 wrong token 0.5, the gradient is +0.5: push it down. This vector is the
 last layer’s training signal throughout the book. Deriving that one line
@@ -228,15 +228,17 @@ d_W = np.zeros_like(W); d_W[x] = d_logits    # only the row that was used
 pass. Then the nudge, <code>W - step * d_W</code>, and one training step is done.</p>
 <h2 id="checking-it"><a class="header" href="#checking-it">Checking it</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/appendix_a_backprop.py"><code>gpt/appendix_a_backprop.py</code></a>
-runs those lines and then asks PyTorch for the same gradient with autograd:</p>
+runs those lines and then asks PyTorch to compute the same gradient
+automatically with autograd.</p>
 <pre><code>probs before: [0.209 0.292 0.089 0.256 0.153]  loss 1.875
 gradient on row x: [ 0.209  0.292  0.089  0.256 -0.847]
 probs after one step: [0.191 0.256 0.087 0.229 0.238]  loss 1.438
 hand-computed gradient matches torch autograd: yes
 </code></pre>
 <p>The true token had probability 0.153 and gradient −0.847. One step of size
-0.5 moved it to 0.238 and cut the loss from 1.88 to 1.44. The other four
-probabilities all went down, the larger ones by more. <code>torch</code> agrees to floating-point precision.</p>
+0.5 raised its probability to 0.238 and cut the loss from 1.88 to 1.44.
+The other four probabilities all went down, the larger ones by more.
+<code>torch</code> agrees to floating-point precision.</p>
 <h2 id="what-changes-in-a-real-network"><a class="header" href="#what-changes-in-a-real-network">What changes in a real network</a></h2>
 <p>Nothing conceptual. A transformer’s forward pass is a few hundred
 operations instead of two: matrix multiplies, additions, softmaxes, layer
@@ -249,9 +251,9 @@ worth having a framework do it:</p>
 <li><strong>Bookkeeping.</strong> A matrix multiply <code>y = x @ W</code> has gradient <code>dW = x.T @ dy</code> and <code>dx = dy @ W.T</code>. Fine once, but easy to get wrong across hundreds
 of operations with dozens of different shapes.</li>
 <li><strong>Memory.</strong> The backward pass needs the forward pass’s intermediate
-values (the <code>probs</code> above, for instance). For a big model that’s most of
-the training memory, and frameworks manage it (or recompute it, a trick
-called activation checkpointing) so you don’t have to.</li>
+values (the <code>probs</code> above, for instance). A big model uses most of its
+training memory to hold those values. The framework can store them for
+you or use a trick called activation checkpointing to recompute them.</li>
 </ul>
 <p>Residual connections (chapter 6) look different from this angle, too.
 <code>x = x + f(x)</code> has gradient <code>dx = dy + (gradient through f)</code>. The <code>dy</code> term

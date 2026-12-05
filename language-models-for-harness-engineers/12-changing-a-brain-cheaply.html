@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -200,22 +200,22 @@ facts, don’t rely on recall,” is also the rule for when not to fine-tune.</p
 <p>I’ve trained thousands of models over the years, and fine-tuned a few
 hundred language models in the last three, from 22-million-parameter
 embedding models to 12-billion-parameter Gemma, mostly for translation into
-languages the base models barely knew. Most of those few hundred were the
-small patches of option 2 below, and the rest moved every weight, so I’ve
-paid for both. I’ve also watched teams spend a month fine-tuning a model to know
-their product docs, when a retrieval tool and a paragraph in the system
-prompt would have beaten it in an afternoon. Knowing how each option works
-makes the choice clear next time.</p>
+languages the base models barely knew. For most of those fine-tunes I
+trained the small patch in option 2 below. For the rest I moved every
+weight, so I’ve paid for both. I’ve also watched teams spend a month
+fine-tuning a model to know their product docs, when a retrieval tool and a
+paragraph in the system prompt would have beaten it in an afternoon.
+Knowing how each option works makes the choice clear next time.</p>
 <h2 id="option-1-the-prompt-no-weights-change"><a class="header" href="#option-1-the-prompt-no-weights-change">Option 1: the prompt (no weights change)</a></h2>
 <p>Chapter 9 ended on in-context learning: a pretrained model picks up
 patterns from its input. Post-training made it eager to. So the cheapest
 way to change a model’s behavior is to tell it, and the cheapest way to
 give it knowledge is to paste the knowledge in. This costs nothing at
 training time, is reversible per request, works across model upgrades, and
-is what the entire body book is about. Its price is paid at inference: the
-instructions and facts ride along in every call (chapter 13’s caching is
-how that price is kept down), and there’s a ceiling on how much behavior
-you can specify in text before the model starts ignoring some of it.</p>
+is what the entire body book is about. You pay at inference because the
+instructions and facts ride along in every call, though caching keeps the
+cost down (chapter 13). There’s also a ceiling on how much behavior you
+can specify in text before the model starts ignoring some of it.</p>
 <p>Start here. Most teams should also stop here.</p>
 <h2 id="option-2-lora-a-small-patch-on-frozen-weights"><a class="header" href="#option-2-lora-a-small-patch-on-frozen-weights">Option 2: LoRA (a small patch on frozen weights)</a></h2>
 <p>Suppose the prompt isn’t enough: the output format is elaborate and the
@@ -240,13 +240,14 @@ those 130,000 are the only things gradient descent touches.</p>
     def forward(self, x):
         return x @ self.W + (x @ self.A) @ self.B       # original + patch
 </code></pre>
-<p>Apply that to the attention and MLP matrices of every block and you’re
-training under 1% of the parameters. The gradient computation is cheap,
-the optimizer state is tiny, and it fits on one consumer GPU for a 7B
-model. The result is a small file, tens of megabytes, that you can load on
-top of the base weights or merge into them permanently. Because the patch
-is separate, one deployment can hold a hundred customers’ LoRAs and swap
-them per request, which is how “custom model per tenant” products work.</p>
+<p>Apply that to the attention and multilayer perceptron (MLP) matrices in
+every block and you’re training under 1% of the parameters. The gradients
+are cheap to compute and the optimizer state is tiny, so you can train
+the patch for a 7B model on one consumer GPU. The result is a small file,
+tens of megabytes, that you can load on top of the base weights or merge
+into them permanently. Because the patch is separate, one deployment can
+hold a hundred customers’ LoRAs and swap them per request, which is how
+“custom model per tenant” products work.</p>
 <p>For <a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
 we trained 355 LoRA adapters on Gemma models of one, four and twelve
 billion parameters, with one recipe held fixed across the sizes. The whole
@@ -322,7 +323,7 @@ argument in the industry.</p>
 <tr><td>Get a consistent output format or tone</td><td>prompt first; LoRA if the prompt keeps failing</td><td>behavior is a small steer, which is what low-rank patches are</td></tr>
 <tr><td>Do one narrow task cheaply at high volume</td><td>LoRA or distill into a small model</td><td>you’re paying per token forever; a smaller model pays back the training</td></tr>
 <tr><td>Handle a new language or specialist domain deeply</td><td>full fine-tune, mixed with general data</td><td>the change is large and spread across the weights</td></tr>
-<tr><td>Match a big model with a small one</td><td>distillation</td><td>soft targets carry more signal than text</td></tr>
+<tr><td>Match a big model with a small one</td><td>distillation</td><td>soft targets (the teacher’s next-token probabilities) tell the student more than text alone</td></tr>
 </tbody>
 </table>
 </div>
@@ -336,9 +337,9 @@ and then scored nothing on questions about it: the knowledge “may be
 memorized but not extractable, leading to 0% accuracy, regardless of
 subsequent instruction fine-tuning”
 (<a href="https://arxiv.org/abs/2309.14316">Physics of Language Models, part 3.1</a>).
-The facts became answerable only when training showed them reworded many
-ways. The web restates a famous fact thousands of times. Your product docs
-state most facts once.</p>
+The models could answer questions about the facts only after seeing each
+fact worded many ways during training. The web restates a famous fact
+thousands of times. Your product docs state most facts once.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>Three levers, in cost order: prompt, LoRA patch, full fine-tune. Try them

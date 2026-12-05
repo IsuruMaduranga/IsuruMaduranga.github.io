@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -190,8 +190,8 @@ must be more to it. Six chapters of pieces, each of them small, and surely
 the real thing has some extra machinery that the tutorials leave out.</p>
 <p>It doesn’t. This chapter is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v3_forward.py"><code>gpt/v3_forward.py</code></a>:
-the complete GPT-2 forward pass in NumPy, loading the actual 124-million
-parameter weights <a href="https://github.com/openai/gpt-2">OpenAI released in 2019</a>, generating text. The file is 113
+the complete GPT-2 forward pass in NumPy. It loads the 124 million weights
+<a href="https://github.com/openai/gpt-2">OpenAI released in 2019</a> and uses them to generate text. The file is 113
 lines: about fifty of them are the model, and the rest load the weights,
 run the generation loop and print. It needs only <code>numpy</code> and the tokenizer from
 chapter 2, which adds <code>regex</code>.</p>
@@ -205,10 +205,11 @@ Part II is about where those came from.</p>
 <p>The body book called this a black box and asked you not to look inside.
 Look inside.</p>
 <h2 id="a-model-file-is-a-dictionary-of-arrays"><a class="header" href="#a-model-file-is-a-dictionary-of-arrays">A model file is a dictionary of arrays</a></h2>
-<p>The weights come as one 548 MB file in the <a href="https://github.com/huggingface/safetensors"><code>safetensors</code></a> format, and the
-format is nearly nothing: an 8-byte length, a JSON header saying which
-named tensor has which shape and lives at which byte offset, then the raw
-bytes.</p>
+<p>The weights come as one 548 MB file in the <a href="https://github.com/huggingface/safetensors"><code>safetensors</code></a>
+format, and the format is nearly nothing. An 8-byte length comes first,
+then a JSON header. For each named tensor (an array of numbers), the
+header gives its shape and the byte offset where its data starts. The raw
+bytes come last.</p>
 <pre><code class="language-python">def load_safetensors(path):
     with open(path, "rb") as f:
         (n,) = struct.unpack("&lt;Q", f.read(8))
@@ -248,12 +249,12 @@ That’s the whole inventory. When someone hands you a “model,” this is what
 they’re handing you: a dictionary from names to arrays of floats. The 124,439,808
 weights at four bytes each come to 498 MB. The file is 548 MB because it also
 stores 12 causal-mask buffers (<code>attn.bias</code>, 1,024 × 1,024 floats each, 50 MB
-in all), which the loader skips because the code builds its mask itself.
+in all). The loader skips those buffers because the code builds its own mask.
 (Chapter 18’s quantization is the observation that you don’t need all four bytes.)</p>
 <h2 id="the-forward-pass"><a class="header" href="#the-forward-pass">The forward pass</a></h2>
 <p>The file gives the building blocks from chapters 5 and 6 in full (<code>gelu</code>,
-<code>softmax</code>, <code>layer_norm</code>, <code>attention</code> and <code>mlp</code>). This is the part that
-puts them together.</p>
+<code>softmax</code>, <code>layer_norm</code>, <code>attention</code> and the multilayer perceptron, <code>mlp</code>).
+This is the part that puts them together.</p>
 <pre><code class="language-python">def layers(W, n_layer=12):
     return [{k.split(f"h.{i}.", 1)[1]: v for k, v in W.items() if k.startswith(f"h.{i}.")}
             for i in range(n_layer)]
@@ -370,10 +371,10 @@ few from Part III:</p>
 </thead>
 <tbody>
 <tr><td>learned position table (1,024 max)</td><td>rotary embeddings</td><td>6, 14</td></tr>
-<tr><td>layer norm</td><td>RMSNorm (skips the recentering)</td><td>6</td></tr>
+<tr><td>layer norm</td><td>root mean square layer normalization (RMSNorm) skips the recentering</td><td>6</td></tr>
 <tr><td>GELU MLP</td><td>gated MLP (SwiGLU): a third matrix acts as a per-detector switch</td><td>6</td></tr>
-<tr><td>12 heads each with its own K and V</td><td>fewer K/V heads shared across query heads (GQA), to shrink the cache</td><td>13</td></tr>
-<tr><td>one MLP per block</td><td>several, with a router choosing a few per token (MoE)</td><td>16</td></tr>
+<tr><td>12 heads each with its own keys (K) and values (V)</td><td>query heads share fewer K/V heads (grouped-query attention, GQA) to shrink the cache</td><td>13</td></tr>
+<tr><td>one MLP per block</td><td>several, with a router choosing a few per token (mixture of experts, MoE)</td><td>16</td></tr>
 <tr><td>12 blocks, 768 wide</td><td>~80 to 120 blocks, 8,000 to 16,000 wide</td><td>model cards</td></tr>
 <tr><td>124M parameters</td><td>10⁹ to 10¹²</td><td>model cards</td></tr>
 </tbody>
@@ -388,10 +389,10 @@ the report is a list of which rows of that table they picked.</p>
 prompt through all twelve layers for every new token. That’s what took 3.5
 seconds for 25 tokens in the run above. Chapter 13 fixes that, and chapter
 15 fixes the loops you saw in both samples.</p>
-<p>The other cost is size. Stored as 32-bit floats, GPT-2 small is a 548 MB
-file for a model that is tiny by today’s standards, and nearly all of it (the 498 MB of weights) has to be read from memory
-to produce each token. Chapter 18 is about
-storing fewer bytes.</p>
+<p>The other cost is size. Stored as 32-bit floats, GPT-2 small takes up
+548 MB on disk, though it’s tiny by today’s standards. To produce each
+token, the code has to read nearly that much from memory (the 498 MB of
+weights). Chapter 18 is about storing fewer bytes.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>A model file is a dictionary from tensor names to arrays of floats.

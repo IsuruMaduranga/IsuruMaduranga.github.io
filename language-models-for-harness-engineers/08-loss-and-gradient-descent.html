@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -195,8 +195,9 @@ is by the true next token (the <strong>loss</strong>). Work out, for every one o
 weights, which direction would make that surprise smaller (the
 <strong>gradient</strong>). Nudge every weight a tiny step in its direction. Repeat a
 few million times. That’s gradient descent, and it’s the only learning
-algorithm in this book. Pretraining, fine-tuning, RLHF and reasoning
-training are all this loop with a different definition of “surprise.”</p>
+algorithm in this book. Pretraining, fine-tuning, reinforcement learning
+from human feedback (RLHF) and reasoning training are all this loop with
+a different definition of “surprise.”</p>
 </blockquote>
 <p>The body book said “trained” thirty times and defined it zero. This
 chapter is the definition, demonstrated on a model small enough to train
@@ -216,8 +217,9 @@ have the single number a training run tries to push down.</p>
 <p>Two reference points make the number readable. A model that spreads
 probability evenly over a 512-token vocabulary gives every token 1/512, so
 its loss is ln(512) = 6.24 everywhere. That’s the “knows nothing” score. And
-a loss of 3.5 means the model gives the true token e^−3.5 ≈ 3% on
-average (a geometric average, taken over the logs), which is like being sure it’s one of about 33 equally likely
+a loss of 3.5 means the model gives the true token a probability of
+e^−3.5 ≈ 3% on average (a geometric average, taken over the logs).
+That’s like being sure the next token is one of about 33 equally likely
 tokens. People call that 33 the <strong>perplexity</strong>: how many ways the model is
 torn, on average. Much bigger models trained on far more text get well
 below the toy’s 3.5, which means that at every token they have narrowed
@@ -227,10 +229,10 @@ the field to a much smaller set of likely choices.</p>
 875,000 numbers a little and the loss changes a little. The <strong>gradient</strong>
 lists all 875,000 sensitivities, computed at once. For every weight it says,
 “nudge me up and the loss moves by this much, in this direction.”</p>
-<p>Computing that list sounds impossible and is a mechanical application of
-the chain rule from first-year calculus, run backwards through the network
-from the loss to each weight. The algorithm is <strong>backpropagation</strong>, and
-you never write it. Every framework records the operations of the forward
+<p>Computing that list sounds impossible, but the steps are mechanical.
+Follow the chain rule from first-year calculus backwards through the
+network, from the loss to each weight. The algorithm is <strong>backpropagation</strong>,
+and you never write it. Every framework records the operations of the forward
 pass and replays them in reverse to produce the gradient. In PyTorch that
 is one line, <code>loss.backward()</code>. If you want to see the calculus done by
 hand on a network small enough to follow, Appendix A does it. For
@@ -244,19 +246,18 @@ gradient:</p>
 <p>The <strong>learning rate</strong> is the size of the step. Too big and you overshoot
 and the loss bounces or explodes; too small and training takes forever.
 In practice almost everyone uses <a href="https://arxiv.org/abs/1412.6980"><strong>Adam</strong></a> or its close variant <a href="https://arxiv.org/abs/1711.05101">AdamW</a> (the
-toy uses AdamW). It keeps a running average of each weight’s recent
-gradients, so a step keeps its direction, and it divides the step by the
-typical recent size of that weight’s gradient, so weights with large,
-noisy gradients take smaller steps. You set one learning rate and it does
-the rest.</p>
+toy uses AdamW). Either one keeps a running average of each weight’s recent
+gradients so a step keeps its direction. It also divides the step by the
+typical recent size of that weight’s gradient, so weights with large, noisy
+gradients take smaller steps. You set one learning rate and it does the rest.</p>
 <p>Everything a model knows comes from a few million tiny nudges, each
 chosen to make one batch of text slightly less surprising.</p>
 <h2 id="the-toy-trained"><a class="header" href="#the-toy-trained">The toy, trained</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v4_train.py"><code>gpt/v4_train.py</code></a>
 is chapter 7’s model rewritten in PyTorch (so gradients are free) and
 trained on the text of <em>Harness Engineering 101</em>, tokenized by chapter 2’s
-BPE with a vocabulary of 512. Four blocks, four heads, 128-dimensional
-vectors, a 128-token context. The training core is this:</p>
+byte-pair encoding (BPE) with a vocabulary of 512. Four blocks, four heads,
+128-dimensional vectors, a 128-token context. The training core is this:</p>
 <pre><code class="language-python">def get_batch(split):
     ix = torch.randint(len(d) - BLOCK - 1, (BATCH,))
     x = torch.stack([d[i:i + BLOCK] for i in ix])            # 128 tokens of context ...
@@ -271,10 +272,10 @@ for step in range(STEPS + 1):
 </code></pre>
 <p>Look at <code>y</code>. It’s <code>x</code> moved one token ahead, so the target at each position
 is the token that comes next. (<code>d</code> is the training tokens or the held-out
-ones, depending on <code>split</code>; the full file has that line.) Because of the causal
-mask (chapter 5), position <em>i</em>’s output only saw positions up to <em>i</em>, so
-every one of the 128 positions in a sequence is a legitimate training
-example for predicting position <em>i+1</em>. One 128-token sequence gives 128
+ones, depending on <code>split</code>; the full file has that line.) The causal mask
+(chapter 5) lets position <em>i</em> see only the tokens up to <em>i</em>. That makes
+each of the 128 positions in a sequence a training example for predicting
+the next token, at position <em>i+1</em>. One 128-token sequence gives 128
 loss terms, and a batch of 32 sequences gives 4,096, all computed in one
 forward pass. This is why the causal mask isn’t just a correctness detail:
 it’s what makes training on whole documents at once possible.</p>
@@ -298,9 +299,9 @@ thing on the chart.</p>
 <p><code>val</code> is the loss on the last 10% of the book, which the model never trains
 on. Up to step 500 both losses fall together: the model is learning things
 about the book’s English that are <em>true of text it hasn’t seen</em>. After
-step 500 the training loss keeps falling, all the way to 0.21, which is
-“I know the next token with 80% confidence” on average, while the
-validation loss climbs past where it started. The model has stopped
+step 500 the training loss keeps falling, all the way to 0.21, or
+“I know the next token with 80% confidence” on average. At the same time,
+the validation loss climbs past where it started. The model has stopped
 learning the language of the book and started learning the <em>book</em>. With
 875,000 parameters and 83,000 tokens, it has ten numbers to spend on every
 token it has to remember, and it spends them.</p>
@@ -332,14 +333,13 @@ chapter: there isn’t enough text here for meaning to be the cheapest way to
 lower the loss.</p>
 <p>This split, <strong>train loss versus held-out loss</strong>, is the single most
 important diagnostic in all of machine learning, and now you’ve watched it
-happen. I’ve watched it thousands of times. Eight years of training models,
-most of them small classical ones that ran in minutes, then a few hundred
-fine-tunes of translation models for two papers, and the decision at the
-end of every one was made from these two curves and nothing else. Keep
-going, stop here, or throw the run away. Every lab watches the same two
-curves at a scale where the run
-costs millions, and the entire craft of choosing model size, data size and
-stopping time is about keeping them together.</p>
+happen. I’ve watched it thousands of times. Over eight years I trained mostly
+small classical models that ran in minutes, then fine-tuned translation
+models a few hundred times for two papers. At the end of every run, the
+decision came from these two curves and nothing else. Keep going, stop
+here, or throw the run away. Every lab watches the same two curves at a
+scale where the run costs millions, and the entire craft of choosing model
+size, data size and stopping time is about keeping them together.</p>
 <h2 id="what-learning-was-mechanically"><a class="header" href="#what-learning-was-mechanically">What “learning” was, mechanically</a></h2>
 <p>I want to close by deflating the word. Nothing in this chapter chose to
 learn anything. A number was computed. Derivatives were taken. Weights

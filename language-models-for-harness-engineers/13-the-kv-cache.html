@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -192,13 +192,13 @@ produce token 25. Twenty-five tokens took three and a half seconds. Nobody
 could serve a model that way, and nobody does. The fix explains half of the
 body book’s chapter 5.</p>
 <blockquote>
-<p><strong>During generation, the keys and values of earlier tokens never
+<p><strong>During generation, the keys (K) and values (V) of earlier tokens never
 change, so keep them.</strong> Run the prompt once, storing every layer’s K and V
 for every position (the <strong>prefill</strong>). Then, for each new token, compute
-only <em>its</em> Q, K and V, append the K and V to the store, and attend over
-the store (the <strong>decode</strong>). The store is the <strong>KV cache</strong>. Prompt caching
-at the API is saving that store between requests. Output tokens cost
-more than input tokens because prefill and decode are different kinds
+only <em>its</em> query (Q), K and V. Append the K and V to the store and attend
+over the store (the <strong>decode</strong>). The store is the <strong>KV cache</strong>. Prompt
+caching at the API is saving that store between requests. Output tokens
+cost more than input tokens because prefill and decode are different kinds
 of work.</p>
 </blockquote>
 <p>I wrote a whole chapter in the body book on byte-stable prefixes without
@@ -209,10 +209,10 @@ vector alone (<code>x[i] @ Wk</code>, <code>x[i] @ Wv</code>). Because of the ca
 vector depends only on positions up to <em>i</em>. Add a token at the end and
 nothing changes at earlier positions. Their K and V at every layer are
 exactly what they were.</p>
-<p>So the only new work when a token arrives is: embed it, and at each layer
-compute its query, its key and its value, attend its query over <em>all</em>
-stored keys, blend the stored values, and run the MLP on its vector alone.
-Everything else is a lookup into memory you already filled.</p>
+<p>So when a token arrives, embed it. At each layer, compute its query, key
+and value, then compare its query with <em>all</em> the stored keys. Blend the
+stored values and run the multilayer perceptron (MLP) on the new token’s
+vector alone. Everything else is a lookup into memory you already filled.</p>
 <h2 id="the-code"><a class="header" href="#the-code">The code</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v5_generate.py"><code>gpt/v5_generate.py</code></a>
 patches chapter 7’s attention to take a cache:</p>
@@ -256,10 +256,10 @@ first token waits for prefill. The rest are decode steps.</p>
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_kv_cache_timing.py"><code>diagrams/gen_kv_cache_timing.py</code></a>).</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/kv_cache_timing.png" alt="Seconds to generate 16 tokens with and without a KV cache, against prompt length"><span class="img-wrapper"><img src="diagrams/kv_cache_timing.png" alt="Seconds to generate 16 tokens with and without a KV cache, against prompt length"></span></label></p>
 <p>Without the cache, the time to produce sixteen tokens grows with the prompt:
-every one of the sixteen steps re-reads the whole thing. With the cache it
-barely moves, because the prefill (the dashed line) is the only part that grows
-much with prompt length, and it runs once. At 32 tokens the cache is worth 1.4x. At 512
-it is worth 4.9x. At the lengths real conversations reach it is the
+every one of the sixteen steps re-reads the whole thing. With the cache,
+the time barely changes. Only prefill (the dashed line) grows much with
+prompt length, and it runs once. At 32 tokens the cache is worth 1.4x.
+At 512 it is worth 4.9x. At the lengths real conversations reach it is the
 difference between a product and a demo.</p>
 <h2 id="prefill-and-decode-are-different-kinds-of-work"><a class="header" href="#prefill-and-decode-are-different-kinds-of-work">Prefill and decode are different kinds of work</a></h2>
 <p>In <strong>prefill</strong>, the model processes hundreds or thousands of tokens at
@@ -278,9 +278,9 @@ included) even with the cache. It isn’t computing much; it’s streaming about
 for each token. And it’s why an output token is priced at several times an
 input token: an input token shares the cost of a weight read with a
 thousand neighbors in prefill, while an output token pays for a whole
-pass through the weights nearly alone. Chapter 18’s batching is the
-serving-side answer (make many users’ decode steps share one weight read),
-and it’s the reason latency varies with load.</p>
+pass through the weights nearly alone. Batching (chapter 18) lets a
+server read the weights once for many users’ decode steps. That’s why
+latency varies with load.</p>
 <h2 id="prompt-caching-is-saving-the-store"><a class="header" href="#prompt-caching-is-saving-the-store">Prompt caching is saving the store</a></h2>
 <p>Now the body book’s chapter 5, mechanically. Two requests that start with
 the same tokens produce the same K and V at every layer for those tokens,

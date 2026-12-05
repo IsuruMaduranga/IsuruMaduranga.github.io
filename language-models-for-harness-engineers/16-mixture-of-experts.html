@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -192,9 +192,9 @@ cost per token, forever, for every user. Here’s the way out, and the sentence
 that decodes every “8x7B” and “active parameters” you’ll see on a model
 card:</p>
 <blockquote>
-<p><strong>Replace each block’s single MLP with several, and add a tiny router
-that sends each token to only a few of them.</strong> The model gets the
-knowledge capacity of all the MLPs and pays the compute of a few. Total
+<p><strong>Replace each block’s single multilayer perceptron (MLP) with several,
+and add a tiny router that sends each token to only a few of them.</strong> The
+model can store knowledge in every MLP and pays to run only a few. Total
 parameters can be enormous; <em>active</em> parameters per token stay modest. The
 price is memory: every expert has to be loaded, even though most sit idle
 for any given token. That’s why the giant mixtures are a provider’s
@@ -212,13 +212,14 @@ through the same MLP, so growing it grows the cost of every token.</p>
 middle of a Python function doesn’t need the weights that encode French
 irregular verbs. Dense models pay for the irrelevant weights anyway,
 because every weight is multiplied by every token. The whole idea
-of MoE is to stop doing that.</p>
+of a mixture of experts (MoE) is to stop doing that.</p>
 <h2 id="the-mechanism"><a class="header" href="#the-mechanism">The mechanism</a></h2>
 <p>Replace the block’s one MLP with <em>N</em> MLPs of the same shape, called
 <strong>experts</strong>. Add a <strong>router</strong>: a single small matrix that maps a token’s
-vector to <em>N</em> scores. Softmax the scores, take the top <em>k</em> (typically 1 or
-2, or 8 out of a few hundred in newer designs), run the token through only
-those experts, and combine their outputs weighted by the router’s scores.</p>
+vector to <em>N</em> scores. Apply softmax to the scores and pick the top <em>k</em>
+experts (typically 1 or 2, or 8 out of a few hundred in newer designs).
+Run the token through only those experts, then combine their outputs using
+the router’s scores as weights.</p>
 <pre><code class="language-python">def moe_layer(x, router_W, experts, k=2):
     scores = softmax(x @ router_W)                  # (N,): how much each expert "wants" this token
     top = np.argsort(scores)[::-1][:k]              # pick the k highest
@@ -294,17 +295,17 @@ router’s soft scores so at least the <em>weighting</em> gets gradients, and to
 accept that the choice itself is learned indirectly. This makes MoE
 training touchier than dense training, and it’s a large part of why the
 technique took years to become standard after <a href="https://arxiv.org/abs/1701.06538">the sparse layer was published in 2017</a>.</p>
-<p><strong>Non-determinism.</strong> Chapter 15’s rounding errors are amplified here. A
-near-tie in the router, disturbed by a last-bit difference from batching,
-sends a token to a different expert, and the output changes noticeably
-rather than imperceptibly. MoE models are the ones where “same prompt,
+<p><strong>Non-determinism.</strong> Chapter 15’s rounding errors are amplified here. When
+the router’s scores are nearly tied, a change in the last bit from batching
+can send a token to a different expert. Then the change in the output is
+big enough to see. MoE models are the ones where “same prompt,
 temperature zero, different answer” is most visible.</p>
-<p><strong>Fine-tuning.</strong> LoRA (chapter 12) on an MoE model has to decide which
-experts to patch, and the router may not send your fine-tuning data where
-you expect. It works, with more care.</p>
+<p><strong>Fine-tuning.</strong> When you use low-rank adaptation (LoRA, chapter 12) on an
+MoE model, you have to decide which experts to patch. The router may not
+send your fine-tuning data where you expect. It works, with more care.</p>
 <h2 id="the-pattern-behind-it"><a class="header" href="#the-pattern-behind-it">The pattern behind it</a></h2>
-<p>MoE makes the same move as the KV cache, grouped-query attention and
-(chapter 18) quantization: <strong>find the work that’s being
+<p>MoE makes the same move as the key-value (KV) cache, grouped-query attention
+and (chapter 18) quantization: <strong>find the work that’s being
 done and not used, and stop doing it.</strong> Dense MLPs compute contributions
 from every fact for every token and throw most of them away. MoE computes
 only the contributions the router thinks will matter. At scale, that

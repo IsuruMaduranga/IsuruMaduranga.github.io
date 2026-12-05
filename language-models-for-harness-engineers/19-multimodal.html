@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -193,9 +193,10 @@ body book said, in a paragraph, that it doesn’t.</p>
 <p><strong>An image is cut into patches, each patch is turned into a vector by a
 small encoder, and those vectors are dropped into the token sequence as
 if they were word embeddings.</strong> The transformer that follows can’t tell
-the difference and doesn’t need to. Audio is the same with slices of a
-spectrogram instead of patches. “Multimodal” means the tokenizer got a
-second input format, not that the model got a second mind.</p>
+the difference and doesn’t need to. Audio works the same way, using slices
+of a spectrogram (a grid showing frequency over time) instead of patches.
+“Multimodal” means the tokenizer got a second input format, not that the
+model got a second mind.</p>
 </blockquote>
 <p>Once you see it this way, the odd behaviors (image token costs, trouble
 reading small text, counting errors) are the text tokenizer’s failures
@@ -210,10 +211,11 @@ vectors, one per patch, ordered left to right and top to bottom, with a
 position signal added just as chapter 6 added one to words.</p>
 <p>A 224 × 224 image at 16-pixel patches is 14 × 14 = 196 patches. That’s a
 sequence of 196 vectors, which is a sequence a transformer knows how to
-read. Run it through a stack of blocks (attention, MLP, residuals, exactly
-chapter 6, minus the causal mask because there’s no “future” in an image),
-and the output is 196 vectors that have each gathered context from the
-whole picture. That’s a <a href="https://arxiv.org/abs/2010.11929"><strong>vision transformer</strong></a>, and it’s the same
+read. Run the sequence through a stack of blocks with attention, a
+multilayer perceptron (MLP) and residual connections, as in chapter 6.
+Leave out the causal mask because there’s no “future” in an image. The
+output is 196 vectors, each with context from the whole picture.
+That’s a <a href="https://arxiv.org/abs/2010.11929"><strong>vision transformer</strong></a>, and it’s the same
 architecture as everything else in this book.</p>
 <p>A small <a href="https://arxiv.org/abs/2304.08485"><strong>projector</strong></a>, one or two matrices, maps the vision transformer’s
 output vectors into the language model’s embedding space, so
@@ -224,11 +226,10 @@ sequence at the point where the image appeared:</p>
 </code></pre>
 <p>From that point on, the language model runs unchanged. Its attention heads
 look at the image vectors the way they look at word vectors. The text
-“what is in it?” attends into the patch vectors and finds a cat because,
-during training, the vector the projector produces for cat-shaped patches
-was pulled toward the region of space where the word <code> cat</code> lives. There is
-one sequence and one brain. The body book said the model “sees” the way
-it “reads”, and that is literal.</p>
+“what is in it?” attends to the patch vectors and finds a cat. Training
+pulled the projector’s vector for cat-shaped patches toward the region of
+space where the word <code> cat</code> lives. There is one sequence and one brain.
+The body book said the model “sees” the way it “reads”, and that is literal.</p>
 <pre class="mermaid">flowchart LR
     I["image&lt;br/&gt;224 × 224 pixels"] --&gt;|"cut into 16×16 patches"| P["196 patches"]
     P --&gt;|"flatten + one learned matrix"| V["196 vectors"]
@@ -245,11 +246,11 @@ it “reads”, and that is literal.</p>
 image and caption pairs, with an objective that pulls the image’s vector
 toward its caption’s vector and away from other captions (the <a href="https://arxiv.org/abs/2103.00020">CLIP recipe,
 2021</a>). That gives it a visual vocabulary aligned with language before it
-ever meets the LLM. Then the projector, and often the whole stack, is
-trained on image-plus-text conversations: describe this, answer questions
-about this, read the text in this. The language model learns to treat the
-new vectors as tokens with meaning; it doesn’t need a new mechanism to do
-so.</p>
+ever meets the large language model. Then the projector, and often the
+whole stack, is trained on image-plus-text conversations: describe this,
+answer questions about this, read the text in this. The language model
+learns to treat the new vectors as tokens with meaning; it doesn’t need a
+new mechanism to do so.</p>
 <h2 id="why-the-projector-can-be-small-separate-models-agree-on-what-is-near-what"><a class="header" href="#why-the-projector-can-be-small-separate-models-agree-on-what-is-near-what">Why the projector can be small: separate models agree on what is near what</a></h2>
 <p>A matrix or two is enough to join two models because models trained apart
 tend to arrange meaning in the same shape. The caption training above
@@ -328,8 +329,9 @@ them. Whether they are all heading for one representation is not settled.</p>
 one model’s space to another’s, a table of embeddings is not the opaque
 blob it looks like. One 2025 method translates text embeddings between
 models with no matched examples at all
-(<a href="https://arxiv.org/abs/2505.12540">vec2vec</a>). Treat the vector index
-behind your RAG tool as you treat the text it was built from.</p>
+(<a href="https://arxiv.org/abs/2505.12540">vec2vec</a>). If you use
+retrieval-augmented generation (RAG), treat the vector index behind your
+tool as you treat the text it was built from.</p>
 <h2 id="why-an-image-costs-what-it-costs"><a class="header" href="#why-an-image-costs-what-it-costs">Why an image costs what it costs</a></h2>
 <p>Providers bill an image as a number of tokens, and now you can compute
 it. It’s the number of patch vectors that get inserted, which depends on
@@ -338,18 +340,19 @@ merges neighboring patches to keep the count sane. A 1024 × 1024 image at
 14-pixel patches is over 5,000 raw patches; models pool that down to
 somewhere between a few hundred and about 1,500 tokens. High-resolution
 modes tile the image into several crops and encode each, so a detailed
-screenshot can cost several thousand tokens, and it’s occupying that much
-of the context window (chapter 14) and that much of the KV cache (chapter
-13) for the rest of the conversation. Sending a screenshot every turn of
-an agent loop is expensive for the same reason a long tool result is.</p>
+screenshot can cost several thousand tokens. Each of those tokens takes up
+space in the context window (chapter 14) and the key-value (KV) cache
+(chapter 13) for the rest of the conversation. Sending a screenshot every
+turn of an agent loop is expensive for the same reason a long tool result is.</p>
 <h2 id="the-failures-are-tokenizer-failures"><a class="header" href="#the-failures-are-tokenizer-failures">The failures are tokenizer failures</a></h2>
 <p>Chapter 2’s lesson was that the model never sees letters, only chunks, and
 everything blind about its behavior followed from the chunking. Patches
 are chunks of pixels, and the same failures follow:</p>
 <ul>
 <li><strong>Small text is hard to read</strong> because a 16-pixel patch of 8-pixel type
-contains parts of several letters, the way a BPE token contains several letters. High-resolution tiling exists to make the patches smaller
-relative to the text.</li>
+contains parts of several letters, the way a token from byte-pair
+encoding (BPE) contains several letters. High-resolution tiling exists
+to make the patches smaller relative to the text.</li>
 <li><strong>Counting objects is unreliable</strong> for the same reason counting letters
 in <code> strawberry</code> is: the objects are spread across patch vectors that
 have already blended together by the time the language model reads them.</li>
@@ -361,9 +364,10 @@ noticeably worse at them than at “what is this.”</li>
 included lots of examples of the task, not because the mechanism changed.</p>
 <h2 id="audio-video-and-output"><a class="header" href="#audio-video-and-output">Audio, video, and output</a></h2>
 <p><strong>Audio in</strong> is the same recipe with a different slicing. Sound becomes a
-spectrogram (frequency over time, an image-like grid), the grid is sliced
-into short time windows, each window becomes a vector, an encoder runs, a
-projector joins. A second of speech becomes a few dozen tokens. Many
+spectrogram, an image-like grid showing frequency over time. Cut the grid
+into short time windows, turn each window into a vector, and run the
+vectors through the encoder. The projector joins them to the text sequence.
+A second of speech becomes a few dozen tokens. Many
 products don’t do this natively and instead run a separate speech-to-text
 model first and feed the transcript in as ordinary text, which is cheaper
 and usually good enough. That’s the body book’s point that a model capability is usually “more
@@ -392,8 +396,8 @@ the join is trained on image conversations.</li>
 models agree on what is near what. Two unrelated text models shared 5.4
 of a word’s ten nearest neighbors, and one fitted matrix carried 98% of
 unseen words from one space to the right word in the other.</li>
-<li>Image token cost is patch count after pooling, and it occupies context
-and cache like any other tokens.</li>
+<li>The patch count after pooling tells you how many tokens the image costs.
+Those tokens take up space in the context and cache like any others.</li>
 <li>Small text, counting and fine spatial questions fail for the same reason
 the strawberry problem does: chunking.</li>
 <li>Audio in is spectrogram slices; many products transcribe instead. Speech

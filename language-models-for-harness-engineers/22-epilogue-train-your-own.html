@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -185,9 +185,9 @@
 <a href="index.html">Contents</a> · <a href="21-the-snake-eats-its-tail.html">Prev</a> ·
 <a href="appendix-a-backprop-by-hand.html">Appendix A</a></em></p>
 <hr>
-<p>Twenty-one chapters ago I claimed that an LLM is one function and that
-everything else is how it’s built, taught, or run. Time to put the whole
-function on the table. This is
+<p>Twenty-one chapters ago I claimed that a large language model (LLM) is one
+function and that everything else is how it’s built, taught, or run. Time
+to put the whole function on the table. This is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/gpt.py"><code>gpt/gpt.py</code></a>:
 230 lines, the core mechanisms from the book, trainable on a laptop in three
 minutes, on the text of the book that came before this one.</p>
@@ -197,9 +197,9 @@ python3 gpt.py generate "The harness" --temperature 0.8 --top-p 0.9
 </code></pre>
 <p><code>corpus.txt</code> is the text of the harness book at its version 1.0, and
 every number the toy produces in this book was measured on that file. The script
-<code>make_corpus.py</code> built it. Run it on today’s harness book and you get a
-different file and different numbers, so leave it alone unless that’s what
-you want.</p>
+<code>make_corpus.py</code> built it. Run the script on today’s harness book and you
+get a different file and different numbers, so keep the original corpus
+unless that’s what you want.</p>
 <p>It is a toy, deliberately. Four blocks, 128-dimensional vectors, 809,216
 parameters, a 128-token window, and a training set of 82,774 tokens,
 about 120,000 times fewer than the roughly 10 billion GPT-2 small saw
@@ -283,11 +283,11 @@ retrain. Watch training and validation loss both fall toward zero fast, because 
 try to generate with it. You’ve built a model that cheats on its exam
 and can’t write a sentence, and you’ve seen why the mask is what makes
 it a <em>next</em>-token predictor.</li>
-<li><strong>Move the memorization point</strong> (ch. 8, 9). Halve <code>N_EMBD</code> and retrain;
-watch the best-validation step move later and the best loss get worse.
-Then swap <code>corpus.txt</code> for something ten times bigger (your own notes,
-a public-domain novel) and watch it move again. You’re tracing the
-scaling-law logic by hand.</li>
+<li><strong>Move the memorization point</strong> (ch. 8, 9). Halve <code>N_EMBD</code> and retrain.
+The model reaches its lowest validation loss later, and that loss is
+higher than before. Then swap <code>corpus.txt</code> for something ten times
+bigger (your own notes, a public-domain novel) and watch the step with
+the lowest loss move again. You’re tracing the scaling-law logic by hand.</li>
 <li><strong>Size the cache</strong> (ch. 13). After a <code>generate</code>, sum the sizes of the
 tensors in <code>caches</code>. Then set <code>N_KV_HEAD = 4</code> and <code>= 1</code> and measure
 again. Compute what the same ratios would mean for an 80-layer,
@@ -302,15 +302,15 @@ the model to write nothing but links. It will, and they’ll all be
 plausible and wrong, which is the whole structured-output trade in one
 run.</li>
 <li><strong>Add rotary positions</strong> (ch. 6, 14). Replace <code>wpe</code> with a rotation of
-<code>q</code> and <code>k</code> by an angle proportional to position. Then lift the length check in <code>generate</code> and go past
-128 tokens, which the learned table couldn’t do at all, and see how far
-the quality holds before it decays.</li>
+<code>q</code> and <code>k</code> by an angle proportional to position. Then lift the length
+check in <code>generate</code> and go past 128 tokens, beyond the limit of the
+learned table. See how far you can go before the output gets worse.</li>
 <li><strong>Load the real thing</strong> (ch. 7). Set the constants to 12 layers, 12
-heads, 768 wide, a 50,257 vocabulary and a 1,024 window, use
-<code>N_KV_HEAD = 12</code>, and write a loader that maps the safetensors names
-from <code>v3_forward.py</code> onto this class (the linear weights are transposed
-relative to PyTorch’s convention). The same 230 lines, minus the
-trainer, now run GPT-2.</li>
+heads, a width of 768, a vocabulary of 50,257 and a window of 1,024
+tokens. Use <code>N_KV_HEAD = 12</code> and write a loader that maps the
+safetensors names from <code>v3_forward.py</code> onto this class (the linear
+weights are transposed relative to PyTorch’s convention). The same 230
+lines, minus the trainer, now run GPT-2.</li>
 </ol>
 <h2 id="where-to-go-deeper"><a class="header" href="#where-to-go-deeper">Where to go deeper</a></h2>
 <p>This book stops where the intuition is solid. Two places to keep going:</p>

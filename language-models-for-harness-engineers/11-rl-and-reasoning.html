@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -192,7 +192,7 @@ the last few years those abilities arrived in a rush, along with the words
 “reasoning model,” “thinking tokens” and “test-time compute.”</p>
 <blockquote>
 <p><strong>Reasoning, tool use and self-correction are trained behaviors, and
-the training is reinforcement learning on tasks with checkable answers.</strong>
+the training is reinforcement learning (RL) on tasks with checkable answers.</strong>
 The model tries a problem many times, the attempts that get the right
 answer are reinforced, and the weights shift toward whatever those
 attempts did. What they did, it turns out, was write a lot of
@@ -208,9 +208,9 @@ to appreciate. Every token gets the <em>same</em> amount of computation: one pas
 through every layer. There’s no way for the model to spend longer on a hard
 token. The function from chapter 1 has a fixed depth per token.</p>
 <p>So how does a fixed-depth network solve a problem that needs twenty
-sequential steps? It can’t, in one token. It can only do it by <em>emitting</em>
-tokens: writing down step one, then, with step one now in the context and
-readable through attention, computing step two, and so on. The generated
+sequential steps? It can’t, in one token. It has to <em>emit</em> tokens as it
+goes. Once it writes step one into the context, it can read that step
+through attention to compute step two, and so on. The generated
 text is the model’s working memory. A human can think silently; this
 machine literally cannot. Its only scratchpad is the output. (Chapter 17
 covers the one design that loosens this, by running the layers more than
@@ -233,8 +233,9 @@ attribute down first.</p>
 <h2 id="the-training-loop-in-a-paragraph"><a class="header" href="#the-training-loop-in-a-paragraph">The training loop, in a paragraph</a></h2>
 <p>Take problems with answers you can check automatically: math with a
 numeric answer, code with unit tests, puzzles with a verifier. For each
-problem, sample many attempts from the model at high temperature. Run the
-checker. Now do gradient descent, but instead of “make the true next token
+problem, sample many attempts from the model at high temperature so less
+likely tokens have a better chance. Run the checker. Now do gradient
+descent, but instead of “make the true next token
 more likely” (chapter 8), the signal is “make the tokens that appeared in
 <em>successful attempts</em> more likely, and the tokens in failed attempts
 less.” That’s <strong>reinforcement learning</strong> with a verifiable reward. The
@@ -266,15 +267,16 @@ stronger.</p>
 so the harness can show or hide it and bill it separately. Mechanically it’s
 the same generation as the answer: the model emits a start-of-thinking
 marker (a special token, chapter 2), writes as much as it likes, emits an
-end marker, then writes the reply. The harness sees the markers and splits.</p>
+end marker, then writes the reply. The harness uses the markers to
+separate the thinking from the reply.</p>
 <p>As the labs describe it, the model learns to follow the <strong>effort</strong> or
 <strong>reasoning budget</strong> setting in modern APIs. During RL, a special token or
 instruction in the prompt sometimes tells the model to think briefly and
 sometimes to think at length. The reward for getting the answer within
-each budget teaches it how much to write. When you set effort to low you’re
-mostly not truncating the thinking; you’re triggering a behavior the model
-practiced. Some APIs also enforce a hard token budget on thinking, and
-there the thinking can be cut off. This is what people
+each budget teaches it how much to write. When you set effort to low, the
+model usually writes a shorter thinking block on its own, as it practiced
+during training. Some APIs also enforce a hard token budget on thinking,
+and there the thinking can be cut off. This is what people
 mean by <strong>test-time compute</strong>: you can now buy accuracy with output tokens
 at inference time, on a curve, instead of only with parameters at training
 time. Part III’s cost chapters have a new axis because of it.</p>
@@ -291,10 +293,10 @@ code, read a file) are checkable, so attempts with well-formed, correctly
 targeted calls get reinforced and attempts with malformed JSON or made-up
 argument names don’t.</p>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/chat_template.py"><code>gpt/chat_template.py</code></a>
-takes the chat template that one open model, <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5</a>, publishes with its
-tokenizer, and renders a request a harness would send: a system prompt, one
-tool called <code>read_file</code>, a question, the model’s tool call and the tool’s
-result.</p>
+uses the chat template that the open model <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5</a>
+publishes with its tokenizer. It renders a request a harness would send,
+with a system prompt, one tool called <code>read_file</code>, a question, the model’s
+tool call and the tool’s result.</p>
 <pre><code>&lt;|im_start|&gt;system
 You are a terse coding assistant.
 

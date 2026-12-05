@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -183,22 +183,24 @@
                         <h1 id="language-models-for-harness-engineers"><a class="header" href="#language-models-for-harness-engineers">Language Models for Harness Engineers</a></h1>
 <p><em>The harness is the body. This is the brain.</em></p>
 <p><em>By <a href="https://isuruwijesiri.com">Isuru Wijesiri</a>. Version 1.0, December 2026.</em></p>
-<p>Everyone talks about large language models like they’re a new kind of
-physics: attention, transformers, 175 billion parameters, RLHF, mixture of
-experts, reasoning models, 1M-token context windows. Stack enough of those
-words together and it sounds like there’s a machine underneath that only
-people with a PhD are allowed to understand.</p>
+<p>Everyone talks about large language models (LLMs) like they’re a new kind
+of physics: attention, transformers, 175 billion parameters, RLHF
+(reinforcement learning from human feedback), mixture of experts, reasoning
+models, 1M-token context windows. Stack enough of those words together and
+it sounds like there’s a machine underneath that only people with a PhD
+are allowed to understand.</p>
 <p>There isn’t.</p>
 <blockquote>
-<p>An LLM is one function: a sequence of tokens in, a probability for every
-possible next token out. Everything the field talks about is one of three
-things: how that function is <strong>built</strong> (the transformer), how it was
-<strong>taught</strong> (training), or how it is <strong>run</strong> (inference). Every part of each
-was added because something concrete failed, and none of it is magic.</p>
+<p>An LLM is one function: a sequence of tokens (chunks of text) in, a
+probability for every possible next token out. Everything the field talks
+about is one of three things: how that function is <strong>built</strong> (the
+transformer), how it was <strong>taught</strong> (training), or how it is <strong>run</strong>
+(inference). Every part of each was added because something concrete
+failed, and none of it is magic.</p>
 </blockquote>
-<p>I’m not guessing at this either. I started in AI in 2018, in my second
-year of university, with Andrew Ng’s course, and spent the next few years on
-what we now call classical machine learning: gradient boosting, support
+<p>I’m not guessing at this either. I started in AI in 2018 with Andrew Ng’s
+course, in my second year of university. I spent the next few years on what
+we now call classical machine learning: gradient boosting, support
 vector machines, convolutional networks, and recurrent networks for text,
 back when a recurrent network was the best way to model a sentence. In 2023,
 when I started building harnesses, I started studying LLMs the way I’d
@@ -207,13 +209,14 @@ thousands of them if you count the small classical ones that fit on a laptop
 and finished in minutes, which is how you learn what a loss curve is telling
 you. Since 2023 I’ve fine-tuned a few hundred language models, from a
 Transformer trained from scratch, through a pretrained
-translation model, to the Gemma family at one to twelve billion parameters,
-for two papers on machine translation into Sinhala and Tamil:
-<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>, a multi-domain
-parallel dataset and benchmark, and
-<a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but Wrong</a>, a black-box
-inference-time diagnostic for post-editing models, accepted at Findings of
-EMNLP 2026. I’ve also trained small <a href="https://isuruwijesiri.com/projects/3_code_retrieval/">embedding models for code
+translation model, to the Gemma family at one to twelve billion parameters.
+I did that work for two papers on machine translation into Sinhala and Tamil.
+<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
+is a multi-domain parallel dataset and benchmark.
+<a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but Wrong</a>
+describes a way to check post-editing models as you run them, without
+looking inside them. The paper was accepted at Findings of EMNLP 2026.
+I’ve also trained small <a href="https://isuruwijesiri.com/projects/3_code_retrieval/">embedding models for code
 search</a>. The trained models are on
 <a href="https://huggingface.co/isuruwijesiri/models">Hugging Face</a>. Low-resource languages
 are a good teacher: every weakness in a model shows up first where the data
@@ -245,8 +248,8 @@ framework, no buzzword tour.</p>
 answers it by the end. If you haven’t read <em>Harness Engineering 101</em>,
 the questions stand on their own.</p>
 <h3 id="if-you-came-from-the-harness-book"><a class="header" href="#if-you-came-from-the-harness-book">If you came from the harness book</a></h3>
-<p>Each row is something <em>Harness Engineering 101</em> told you to do or to take
-on trust, and the chapter here that shows the mechanism under it.</p>
+<p>Each row pairs something <em>Harness Engineering 101</em> told you to do or to
+take on trust with the chapter that shows how it works.</p>
 <div class="table-wrapper">
 <table>
 <thead>

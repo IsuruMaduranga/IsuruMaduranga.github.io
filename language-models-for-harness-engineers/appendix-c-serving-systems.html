@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -184,11 +184,11 @@
 <p><em>Language Models for Harness Engineers, Appendix. <a href="index.html">Contents</a> · <a href="appendix-b-training-at-scale.html">Prev</a> ·
 <a href="appendix-d-what-the-layers-do.html">Next: Appendix D</a></em></p>
 <hr>
-<p>Chapters 13 and 18 described what a serving system has to do: keep a KV
-cache per conversation, batch many users’ decode steps into one weight
-read, and swap requests in and out as they finish. How the server does
-that explains why rate limits are in tokens per minute, why prompt caches
-expire, and why latency depends on who else is online.</p>
+<p>Chapters 13 and 18 described what a serving system has to do: keep a
+key-value (KV) cache per conversation, batch many users’ decode steps into
+one weight read, and swap requests in and out as they finish. How the
+server does that explains why rate limits are in tokens per minute, why
+prompt caches expire, and why latency depends on who else is online.</p>
 <blockquote>
 <p><strong>A serving system is a memory manager for KV caches plus a scheduler
 for decode steps.</strong> The hard problem is memory: caches are big, variable
@@ -213,17 +213,19 @@ table when they read keys and values. Fragmentation drops to under a page
 per request, and the freed memory holds more concurrent users, which
 (chapter 18) is the main source of throughput.</p>
 <h2 id="prefix-sharing-is-a-page-table-trick"><a class="header" href="#prefix-sharing-is-a-page-table-trick">Prefix sharing is a page table trick</a></h2>
-<p>Once caches live in pages with page tables, two requests that start with
-the same tokens can point their page tables at the <em>same physical pages</em>
-for the shared prefix, copy-on-write when they diverge. That’s prompt
+<p>Once caches live in pages, two requests that start with the same tokens
+can point their page tables at the <em>same physical pages</em> for the shared
+prefix. When the requests diverge, the server copies a shared page only
+if a request needs to write to it (copy-on-write). That’s prompt
 caching (body book chapter 5, this book chapter 13) as an implementation:
 no separate cache store, just shared pages with reference counts. It also
 explains the expiry: a shared prefix stays resident as long as some request
 holds a reference or until the memory is needed for someone else, which on
-a busy system is minutes. The five-minute TTL on your prompt cache is an
-API policy, but it plausibly reflects the same pressure: cached prefixes
-typically live in GPU pages, or in other memory the provider can spill to,
-and are dropped when someone else needs the space.</p>
+a busy system is minutes. The five-minute time to live (TTL) on your
+prompt cache is an API policy, but it plausibly reflects the same
+pressure. The provider typically keeps cached prefixes in GPU pages or
+moves them to other memory, and drops them when someone else needs the
+space.</p>
 <h2 id="the-scheduler"><a class="header" href="#the-scheduler">The scheduler</a></h2>
 <p>Every few milliseconds, the scheduler decides which requests get a decode
 step. <strong>Continuous batching</strong> (chapter 18) admits new requests as soon as
@@ -232,8 +234,8 @@ It predates paging (<a href="https://www.usenix.org/conference/osdi22/presentati
 there a free page?” instead of “is there a big enough contiguous gap?”
 Two refinements affect how long you wait.</p>
 <p><a href="https://arxiv.org/abs/2308.16369"><strong>Chunked prefill.</strong></a> A new request with a 100,000-token prompt needs a
-long prefill, and if it runs as one operation, every other user’s decode
-step waits behind it and their tokens-per-second stalls. So prefill is cut
+long prefill. If the server runs it as one operation, every other user’s
+decode step waits behind it and their token stream stalls. So prefill is cut
 into chunks and interleaved with decode steps: a bit of your long prompt,
 one token for everyone else, repeat. Your first token arrives later than it
 otherwise might; everyone else’s stream stays smooth.</p>
@@ -243,12 +245,12 @@ sized for each kind of work, and ship the KV cache from the prefill GPU to
 the decode GPU over the interconnect. It’s the kind of optimization that
 only pays at very high volume, and providers at that volume do it.</p>
 <h2 id="why-the-limits-look-the-way-they-do"><a class="header" href="#why-the-limits-look-the-way-they-do">Why the limits look the way they do</a></h2>
-<p><strong>Tokens per minute</strong> is the natural unit of a rate limit because it’s the
-resource being scheduled: prefill tokens consume compute and decode tokens
-consume memory-bandwidth-time, and both consume cache pages. Requests per
-minute is a poor proxy for that cost on its own, which is why major
-providers limit both requests and tokens per minute and enforce whichever
-limit you hit first.</p>
+<p><strong>Tokens per minute</strong> is the natural unit for a rate limit because the
+scheduler works in tokens. Prefill tokens use compute time, while decode
+tokens use memory bandwidth as the server reads from memory. Both use
+cache pages. Requests per minute is a poor proxy for that cost on its
+own, which is why major providers limit both requests and tokens per
+minute and enforce whichever limit you hit first.</p>
 <p><strong>Latency service levels</strong> are quoted as two numbers, time to first token
 and time per output token, because they’re produced by different phases
 (prefill and decode) under different scheduling policies. A system tuned

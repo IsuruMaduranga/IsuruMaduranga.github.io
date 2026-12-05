@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -195,9 +195,8 @@ digit, check one more case. The patch takes one <code>for</code> loop.</p>
 <p><strong>Send each token through the same stack of blocks more than once.</strong> The
 passes share their weights, so the model computes for longer without
 getting bigger. Mixture of experts added knowledge without adding work per
-token. Looping adds work per token without adding knowledge. The price is
-that every extra pass costs the time and the cache of the looped blocks
-again, so a
+token. Looping adds work per token without adding knowledge. Each extra
+pass costs time and cache space for the blocks it repeats. That’s why a
 small looped model is priced like a larger one, and it still only knows
 what a small model knows.</p>
 </blockquote>
@@ -286,12 +285,12 @@ benefit where depth doesn’t help. So I built a task where depth is the
 only thing that helps.</p>
 <h2 id="on-a-task-that-needs-steps-a-loop-of-one-block-does-the-work-of-four"><a class="header" href="#on-a-task-that-needs-steps-a-loop-of-one-block-does-the-work-of-four">On a task that needs steps, a loop of one block does the work of four</a></h2>
 <p>Give the model a table of pointers and ask where each chain ends. The
-prompt is 32 slots, where slot <em>i</em> holds the node that node <em>i</em> points to
-and the last node of a chain points to itself, followed by 32 questions,
-one per node. A question that sits four pointers from the end of its chain
-needs four lookups, one after another, and each lookup is exactly the
-attention operation of chapter 5: the question’s vector asks for a slot,
-and reads what the slot holds.</p>
+prompt starts with 32 slots, where slot <em>i</em> holds the node that node <em>i</em>
+points to. The last node of a chain points to itself. After the table come
+32 questions, one per node. If a node is four pointers from the end of its
+chain, its question needs four lookups, one after another. Each lookup
+works exactly like attention in chapter 5, where the question’s vector
+asks for a slot and reads what the slot holds.</p>
 <p>All three models use the same <code>Block</code> and trained on chains of at most
 four pointers. The test goes up to eight.
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/looped_hops.py"><code>gpt/looped_hops.py</code></a>
@@ -303,9 +302,10 @@ takes about four minutes.</p>
 1 block  x 4 passes   58,304 weights   1.00 1.00 1.00 1.00 0.99 0.00 0.00 0.00 0.00   (87s)
 </code></pre>
 <p><strong>One pass buys one lookup.</strong> The one-block model is perfect when the
-answer is one pointer away and at chance (about one in six, the number of
-chains in a prompt) beyond that. The second lookup it would need is not in
-the function, so there is nothing for training to find.</p>
+answer is one pointer away. Beyond that it does only as well as guessing
+(about one in six, given the number of chains in a prompt). The second
+lookup it would need is not in the function, so there is nothing for
+training to find.</p>
 <p><strong>Four passes of one block equal four blocks.</strong> Up to four pointers the
 looped model matches the four-block model: 0.99 against 1.00 at four, and
 1.00 for both below that. The looped one has 58,304 weights and the stacked
@@ -337,10 +337,10 @@ the six-pass row between 0.92 and 0.98 at five pointers.</p>
 model found the end of the chain and then kept looping, and nothing in
 its training said that a finished answer should stay put for
 eight more passes. The toy language model does the same thing more
-bluntly. Trained at four passes on text and then run at other counts, its
-validation loss on one fixed set of batches is 4.79, 3.88, 3.55 and 3.49 at
-one to four passes, then 3.56, 3.73 and 4.21 at five, six and eight. Best
-where it was trained, worse on both sides.</p>
+bluntly. It trained on text with four passes. On one fixed set of batches,
+its validation loss is 4.79, 3.88, 3.55 and 3.49 at one to four passes,
+then 3.56, 3.73 and 4.21 at five, six and eight. Best where it was
+trained, worse on both sides.</p>
 <p>So real looped models train for the knob instead of hoping for it. The Ouro
 models learn an exit signal alongside the passes, a number per pass that
 says “this is good enough, stop here”, so easy tokens can leave early and
@@ -375,12 +375,13 @@ one-block model. It could do more with what it knew.</p>
 <p><strong>Time, on every token.</strong> Each pass is a full trip through the looped
 blocks, and decode was already the slow, memory-bound phase (chapter 13).
 A three-billion-parameter model that loops its stack twice generates at
-about the speed of a six-billion one. The memory to load it is still
-three.</p>
+about the speed of a six-billion one. It still needs memory for only
+three billion parameters.</p>
 <p><strong>Cache, on every token.</strong> Every pass keeps its own keys and values, so
-the KV cache of chapter 13 grows with the passes, as the toy’s 128 against
-512 numbers per token showed. The Ouro paper reports a way to cut this back
-at decode time, by keeping only the last pass’s cache, with little loss.
+the KV cache of chapter 13 grows with the number of passes. The toy’s
+one-block model stored 128 numbers per token with one pass and 512 with
+four. The Ouro paper reports a way to save space at decode time by keeping
+only the last pass’s cache, with little loss.
 Whether a given provider does that is not something you can see from
 outside.</p>
 <p><strong>No new knowledge.</strong> Facts live in the weights (chapter 6), and the loop

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -184,12 +184,12 @@
 <p><em>Language Models for Harness Engineers, Appendix. <a href="index.html">Contents</a> · <a href="appendix-d-what-the-layers-do.html">Prev</a> ·
 <a href="sources.html">Sources</a> · <a href="license.html">License</a></em></p>
 <hr>
-<p>Chapter 5 gave attention’s price: the score grid is quadratic in sequence
-length, and chapter 13 added that the KV cache grows with every token and
-lives in the scarcest memory. Chapter 4 explained what attention replaced:
-a recurrent network with a fixed-size state, which was cheap and forgot
-things. Every few months a paper says it has replaced attention. One
-question sorts those claims.</p>
+<p>In chapter 5, attention’s price was a score grid that grows with the square
+of the sequence length. Chapter 13 added that the key-value (KV) cache
+grows with every token and lives in the scarcest memory. Chapter 4
+explained what attention replaced: a recurrent neural network (RNN) with
+a fixed-size state, which was cheap and forgot things. Every few months a
+paper says it has replaced attention. One question sorts those claims.</p>
 <blockquote>
 <p><strong>Every alternative to attention trades exact recall of the distant past
 for constant cost per token.</strong> Ask what the model’s state is and how big
@@ -235,8 +235,9 @@ direct access to anything older than the window.</p>
 fixed-state layers, and a full-attention layer every few blocks so that
 exact retrieval is still possible somewhere. <a href="https://arxiv.org/abs/2403.19887">Jamba</a> (2024) did it openly.
 If six of every seven layers keep only a fixed-size state, the KV cache is
-a seventh of the size, and the one layer in seven that attends keeps the
-needle tests passing.</p>
+a seventh as large as it would be with attention in every layer. With one
+attention layer in seven, the model still passes the needle tests for
+finding a sentence hidden in a long document.</p>
 <p>Chapter 17’s looped transformer answers the same question a third way. Its
 state is attention’s, unchanged and growing. What it reuses is the weights.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -195,8 +195,8 @@ with billions of parameters, for months.</strong> Nothing about the algorithm
 changes. What changes is that at that scale, the cheapest way to lower
 the loss is to actually learn the structure of language, code, and the
 world, because there’s too much text to memorize. The result is a
-compressed copy of the training data’s regularities. That compression is
-where the knowledge lives, and its nature explains why models
+compressed copy of the patterns in the training data. That compression is
+where the knowledge lives, and the way it works explains why models
 hallucinate, why they have a cutoff, and why “bigger” kept working.</p>
 </blockquote>
 <p>In the body book I described this stage in a paragraph and called the
@@ -229,20 +229,21 @@ contexts. GPT-2 small in chapter 7 puts Paris only fifth after “capital of
 France is”, at 3.2%; a bigger model trained on more text puts it first.
 Generalization isn’t something added to training. It’s what memorization turns into when the data is too big to
 memorize.</p>
-<p>I’ve run this experiment at the small end, where you can afford to. For
-<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>, a translation
-benchmark for English, Sinhala and Tamil with new data in seven domains, we
-trained
-the same task three ways over increasing amounts of parallel data, from
-1,000 to 25,000 sentence pairs: a Transformer from scratch, a pretrained
-translation model, and Gemma models from one to twelve billion parameters.
+<p>I’ve run this experiment at the small end, where you can afford to.
+<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
+is a translation benchmark for English, Sinhala and Tamil with new data in
+seven domains. We trained models three ways on the same task over
+increasing amounts of parallel data, from 1,000 to 25,000 sentence pairs.
+We used a Transformer trained from scratch, a pretrained translation model,
+and Gemma models from one to twelve billion parameters.
 The from-scratch model is the toy’s story at a larger size. It starts from
 random numbers, so it needs volume before it is any use, and it only
 caught up with the smallest Gemma at 25,000 pairs. The pretrained
 translation model arrives already having compressed a large slice of the
 internet and only has to learn the domain. Fine-tuned on 1,000 pairs, it
-beat both of the others trained on everything we had, in all nine domains we trained on (the
-seven, plus two that already had data). That head start matters most where the data is thinnest.
+beat both of the others, which we trained on everything we had. It did that
+in all nine domains we trained on (the seven, plus two that already had
+data). That head start matters most where the data is thinnest.
 Low resource is where you feel the tokens-per-parameter row in your own
 training budget.</p>
 <p>And you can run it on the toy in about fifteen minutes
@@ -259,7 +260,7 @@ to 224k the loss falls 0.27. From 224k to 809k, 0.03. From 809k to 3
 million, a 3.8x jump in size, 0.02. The right-hand curve has gone flat
 because there is nothing left in 83,000 tokens for a bigger model to learn.
 That flat line is the tokens-per-parameter row from the table, drawn: past
-a point, parameters without data buy nothing, and the whole reason frontier
+a point, parameters without data buy nothing. The whole reason frontier
 labs spend on data pipelines instead of only on GPUs is that their curve
 looks like this too, at a scale a million times larger.</p>
 <p>The compute is easy to estimate and worth doing once. Training costs about
@@ -293,21 +294,22 @@ extra at training time to save at inference time (Part III).</p>
 <h2 id="whats-in-the-data-and-why-thats-the-secret"><a class="header" href="#whats-in-the-data-and-why-thats-the-secret">What’s in the data, and why that’s the secret</a></h2>
 <p>“Trained on the internet” is roughly true and hides where the work is.
 The raw material is web crawls (<a href="https://commoncrawl.org/">Common Crawl</a> is the public one), code from
-GitHub, books, papers, and licensed text. The real engineering is what’s
-done to it before training: stripping boilerplate and navigation menus,
-detecting and removing duplicate documents (duplicates are the memorization
-problem again, in miniature), filtering out spam and machine-generated
-junk, choosing the mix of code to prose to other languages, and deciding
-what to leave out. Two labs with the same architecture and the same compute
-get different models from different data pipelines, and the pipelines are
-the part nobody publishes in detail.</p>
+GitHub, books, papers, and licensed text. The real engineering happens
+before training. Labs strip out boilerplate and navigation menus, find and
+remove duplicate documents (duplicates are the memorization problem again,
+in miniature), and filter out spam and machine-generated junk. They choose
+the mix of code, prose and other languages and decide what to leave out.
+Two labs with the same architecture and the same compute get different
+models from different data pipelines, and the pipelines are the part
+nobody publishes in detail.</p>
 <p>Two consequences follow directly. The <strong>knowledge cutoff</strong>: the crawl
 stopped on some date, so anything after it is not in the weights and must
 arrive through the prompt (this is the whole premise of retrieval, body
 book chapter 15). And the <strong>data mix decides the personality</strong>: a model
-trained on lots of code is better at code; a model trained on little
-Sinhala is bad at Sinhala, for the tokenizer reason in chapter 2 and the
-data reason here, compounding.</p>
+trained on lots of code is better at code. A model trained on little
+Sinhala is bad at Sinhala because two problems add up. It has to learn
+from the tokenizer’s byte fragments (chapter 2), and it sees less Sinhala
+text during training.</p>
 <h2 id="why-it-hallucinates-mechanically"><a class="header" href="#why-it-hallucinates-mechanically">Why it hallucinates, mechanically</a></h2>
 <p>The body book could only describe hallucinations, but the loss from
 chapter 8 explains why they happen. It measures the model’s surprise at the
@@ -326,12 +328,12 @@ continuation is what text looks like.</p>
 <p>That’s a hallucination, and it’s the training goal working as designed.
 There’s no separate “lying” behavior to remove. Post-training (chapter
 10) can teach the model to say “I’m not sure” more often, and that helps
-a lot, but it’s a learned override on top of a pretraining prior that
-always wants to complete the pattern. This is why the body book’s rule
-holds mechanically, not just empirically: <strong>feed the model facts through
-the prompt instead of trusting its recall.</strong> Text in the context window is
-attended to directly (chapter 5). Facts in the weights are reconstructed
-from a compression, and compressions have artifacts.</p>
+a lot. But that learned response has to override the pretraining prior,
+the model’s tendency to complete the pattern every time. This is why the
+body book’s rule holds mechanically, not just empirically: <strong>feed the model
+facts through the prompt instead of trusting its recall.</strong> Text in the
+context window is attended to directly (chapter 5). Facts in the weights
+are reconstructed from a compression, and compressions have artifacts.</p>
 <h2 id="memorization-at-scale-what-actually-gets-remembered"><a class="header" href="#memorization-at-scale-what-actually-gets-remembered">Memorization at scale: what actually gets remembered</a></h2>
 <p>The toy memorized its corpus because it saw every token many times over:
 each step reads 32 × 128 = 4,096 tokens, so by step 500, where memorizing
@@ -352,9 +354,9 @@ the setups they tried: about “2 bits of knowledge per parameter, even when
 quantized to int8”, so “a 7B model can store 14B bits of knowledge”
 (<a href="https://arxiv.org/abs/2404.05405">Physics of Language Models, part 3.3</a>).
 That is a lot, and it is a budget. The same experiments found that storing
-a fact and being able to answer a question about it are different things,
-which matters most when you try to add facts yourself, so chapter 12 picks
-it up.</p>
+a fact and being able to answer a question about it are different things.
+That difference matters most when you try to add facts yourself, as you’ll
+see in chapter 12.</p>
 <h2 id="what-a-pretrained-model-can-do"><a class="header" href="#what-a-pretrained-model-can-do">What a pretrained model can do</a></h2>
 <p>At the end of pretraining you have a <strong>base model</strong>: the function from
 chapter 1, very well trained, and nothing else. Give it text and it

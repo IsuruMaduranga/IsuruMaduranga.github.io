@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -184,11 +184,11 @@
 <p><em>Language Models for Harness Engineers, Appendix. <a href="index.html">Contents</a> · <a href="appendix-a-backprop-by-hand.html">Prev</a> ·
 <a href="appendix-c-serving-systems.html">Next: Appendix C</a></em></p>
 <hr>
-<p>Chapter 9 said frontier pretraining takes thousands of GPUs for months and
-left it there. This appendix is why one GPU isn’t enough and how thousands
-are made to act as one. You’ll never do this, but knowing the shape of it
-explains why models cost what they cost and why they come out of a dozen
-organizations rather than a thousand.</p>
+<p>Chapter 9 said frontier pretraining takes thousands of graphics processing
+units (GPUs) for months and left it there. This appendix is why one GPU
+isn’t enough and how thousands are made to act as one. You’ll never do
+this, but knowing the shape of it explains why models cost what they cost
+and why they come out of a dozen organizations rather than a thousand.</p>
 <blockquote>
 <p><strong>A training run too big for one GPU is spread across many, in one of
 three directions: copies of the model on different data, slices of each
@@ -218,15 +218,15 @@ model needs 1.1 TB just to <em>hold</em> the training state. A GPU has 80 to 192
 GB. So the question isn’t whether to split; it’s how.</p>
 <h2 id="three-ways-to-split"><a class="header" href="#three-ways-to-split">Three ways to split</a></h2>
 <p><strong>Data parallelism.</strong> Put a full copy of the model on each GPU. Give each a
-different slice of the batch. Each computes its own gradient; then all of
-them average their gradients (an operation called all-reduce, which is
-what the fast interconnects between GPUs exist for) and every copy applies
-the same update. This scales the batch, not the model: every GPU still
-holds all 16 bytes per parameter. <strong>Sharded data parallelism</strong> (<a href="https://arxiv.org/abs/1910.02054">ZeRO</a>,
-FSDP) fixes that by having each GPU keep only a slice of the optimizer
-state, and in its later stages of the gradients and the parameters too,
-fetching the rest when needed, so the 16 bytes are divided across the
-group.</p>
+different slice of the batch. Each GPU computes its own gradient, then the
+GPUs average their gradients in an operation called all-reduce. That’s
+what the fast links between GPUs are for. Once they have the average,
+every copy applies the same update. This scales the batch, not the model:
+every GPU still holds all 16 bytes per parameter. With <strong>sharded data
+parallelism</strong>, such as <a href="https://arxiv.org/abs/1910.02054">ZeRO</a> or fully sharded data parallelism
+(FSDP), each GPU keeps only a slice of the optimizer state. Later stages
+of sharding split the gradients and the parameters too. Each GPU fetches
+the rest as needed, so the 16 bytes are divided across the group.</p>
 <p><a href="https://arxiv.org/abs/1909.08053"><strong>Tensor parallelism.</strong></a> Split each weight matrix into columns and put each
 column-block on a different GPU. A matrix multiply becomes several smaller
 ones followed by a gather. In practice one matrix is split by columns and
@@ -245,11 +245,12 @@ pipeline parallelism across a handful of servers, data parallelism across
 the hundreds of resulting groups. A lab’s infrastructure team spends a lot
 of time tuning that mix for each model and cluster.</p>
 <h2 id="the-rest-of-the-iceberg"><a class="header" href="#the-rest-of-the-iceberg">The rest of the iceberg</a></h2>
-<p><strong>Mixed precision.</strong> Forward and backward in 16-bit (bfloat16, a format
-with the range of 32-bit but fewer precision bits than the other 16-bit
-format, fp16) for speed and memory,
-with 32-bit master weights so that a nudge of one part in a million doesn’t
-round away. Newer hardware pushes parts of the matrix multiply to 8-bit.
+<p><strong>Mixed precision.</strong> The forward and backward passes use 16-bit numbers in
+a format called bfloat16. It has the range of 32-bit but fewer precision
+bits than the other 16-bit format, fp16. Running the passes at lower
+precision saves time and memory, while 32-bit master weights keep a nudge
+of one part in a million from rounding away. Newer hardware pushes parts
+of the matrix multiply to 8-bit.
 This is chapter 18’s quantization applied <em>during</em> training, more
 carefully.</p>
 <p><a href="https://arxiv.org/abs/1604.06174"><strong>Activation checkpointing.</strong></a> Appendix A noted that backprop needs the
@@ -265,8 +266,9 @@ last checkpoint. One public report counted 466 interruptions in 54 days of a sin
 419 of them unplanned (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>). If the loss spikes and stays high, roll back the same way
 and skip the bad batch.</p>
 <p><strong>Throughput.</strong> A lab tunes for model FLOPs utilization, the fraction of
-the GPUs’ theoretical arithmetic spent on the model rather than on waiting
-for communication or memory. Published figures run from 38 to 46 percent (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>,
+the GPUs’ peak rate of floating-point operations that goes into running
+the model. Waiting for communication or memory lowers that fraction.
+Published figures run from 38 to 46 percent (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>,
 <a href="https://arxiv.org/abs/2204.02311">PaLM</a>). That gap,
 between peak and achieved, is where chapter 9’s
 “before any of the inefficiency in real clusters” went.</p>

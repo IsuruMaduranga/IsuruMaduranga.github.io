@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -227,10 +227,11 @@ internet.</p>
     p = probs[order] / probs[order].sum()
     return int(rng.choice(order, p=p))
 </code></pre>
-<p><strong>Temperature</strong> divides the logits before the softmax. Below 1 it sharpens
-the distribution (the top token gets more, the tail gets less); above 1 it
-flattens it. At 0 it’s greedy. It doesn’t add information; it changes how
-much the picker trusts the model’s ranking.</p>
+<p><strong>Temperature</strong> divides the logits (the model’s scores for each possible
+next token) before the softmax. Below 1 it sharpens the distribution (the
+top token gets more, the tail gets less); above 1 it flattens it. At 0
+it’s greedy. It doesn’t add information; it changes how much the picker
+trusts the model’s ranking.</p>
 <p><strong>Top-k</strong> throws away everything but the <em>k</em> most likely tokens, then
 samples among those. <strong>Top-p</strong> (<a href="https://arxiv.org/abs/1904.09751">nucleus sampling</a>) keeps the smallest set
 of tokens whose probabilities add up to at least <em>p</em>. When the model is confident,
@@ -312,9 +313,9 @@ this exact shape.”</p>
 <p>The grammar in this run on the real GPT-2 accepts only one shape,
 <code>{"city": "&lt;letters and spaces&gt;"}</code>
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/constrained.py"><code>gpt/constrained.py</code></a>).
-Before each pick, the script asks of every token in the vocabulary whether
-the text so far plus that token could still grow into something the
-grammar accepts, and sets the logit of every token that fails to minus
+Before each pick, the script checks every token in the vocabulary. Could
+the text so far, with that token added, still grow into something the
+grammar accepts? If not, the script sets that token’s logit to minus
 infinity:</p>
 <pre><code>'The capital of France, as JSON: '
   free:        '\xa0is a JSON object that can be used to store data'
@@ -365,11 +366,12 @@ token (chapter 10) or a string you asked to stop at. That’s <code>stop_reason<
 <p><strong>Max tokens.</strong> Count. Cut off when the budget is spent. The reply ends
 mid-sentence and <code>stop_reason</code> says so. This is also the only real guard
 against a model that never emits its end token, which happens.</p>
-<p><strong>Logprobs.</strong> Some APIs will return the probabilities for the top few
-tokens at each step. It’s the chapter 1 distribution, exposed, and it’s
-underused: it tells you how confident the model was, per token, which is a
-real signal for detecting a hallucinated name (low probability, torn
-between candidates) versus a recalled one.</p>
+<p><strong>Logprobs (log probabilities).</strong> Some APIs will return the probabilities
+for the top few tokens at each step. It’s the chapter 1 distribution,
+exposed, and it’s underused. You can see how confident the model was
+about each token. If a name gets a low probability and the model is torn
+between candidates, that’s a clue that it made up the name instead of
+recalling it.</p>
 <p>Underused, and not a verdict. For <a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but
 Wrong</a> we tested decoding constraints
 that trusted the model’s own token confidence to decide which edits to keep,
@@ -379,18 +381,20 @@ unsure. It did not tell you the model was wrong. Treat logprobs as a lead to
 check, not a judge.</p>
 <p>One more thing the picker taught me: the knobs in this chapter aren’t the
 only ones. For that paper I added an edit-distance penalty to the decoder
-that pushes the model from free editing toward copying its input, and swept
-it. The shape of the quality curve against that one knob turned out to
-diagnose the training data. Everything between the logits and the chosen
-token is code you own, and it can measure as well as pick.</p>
+to push the model from free editing toward copying its input. I tried a
+range of settings for that penalty. The shape of the quality curve against
+that one knob turned out to diagnose the training data. Everything between
+the logits and the chosen token is code you own, and it can measure as
+well as pick.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>Greedy decoding falls into repetition and produces generic text. Nobody
 serves with it.</li>
 <li>Temperature reshapes the distribution; top-p adapts the candidate set to
 the model’s confidence at each step. Low for actions, higher for prose.</li>
-<li>Determinism is defeated by batch-dependent summation order and expert
-routing. Treat output as a distribution even at temperature zero.</li>
+<li>The output can change when the batch changes the order of addition or the
+router sends a token to a different expert. Treat output as a
+distribution even at temperature zero.</li>
 <li>Constrained decoding masks out grammar-violating tokens before sampling.
 Validity becomes a guarantee; the price is tokenizer alignment headaches
 and a possible quality hit from tight schemas. GPT-2 under a mask wrote

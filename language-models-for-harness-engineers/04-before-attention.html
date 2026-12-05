@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -200,7 +200,7 @@ keeping a fixed-size memory that gets updated at each step. Sees the whole
 sequence in principle, but forgets, and can only be run one token at a
 time.</p>
 </blockquote>
-<p>Attention was invented as a patch to the second one, then someone noticed
+<p>Attention began as a patch for the running summary, then someone noticed
 the patch did all the work and deleted the rest. This chapter is the two
 failures. Chapter 5 is the patch. There is one count and no model code in
 this chapter; it’s the shortest useful history.</p>
@@ -225,7 +225,7 @@ the model has no idea what comes next. Count them on the harness book
 the trigram table. By five characters the table is, to four decimal
 places, empty. Statisticians spent the 1980s and
 90s inventing clever ways to fill empty entries from shorter contexts
-(“smoothing”), and it worked well enough that n-gram models ran speech
+(“smoothing”). Smoothing worked well enough that n-gram models ran speech
 recognition and machine translation for two decades. But the window stayed
 at four or five tokens, because the table had to fit in memory and the
 counts had to be nonzero.</p>
@@ -273,8 +273,8 @@ failed in two ways that turned out to be fatal.</p>
 comes in has to be squeezed into the same few hundred numbers as
 everything before it, and something has to give. Information from fifty
 tokens ago has been overwritten fifty times by the time it’s needed. LSTMs
-added explicit gates to decide what to keep and what to overwrite, and
-that helped, but the state is still a summary, and summaries lose
+added explicit gates to decide what to keep and what to overwrite. The
+gates helped, but the state is still a summary, and summaries lose
 detail. Ask an LSTM translator to handle a fifty-word sentence and the end
 of the translation would routinely lose track of the beginning.</p>
 <p><strong>They’re sequential.</strong> To compute the state after token 500 you need the
@@ -289,14 +289,14 @@ killed the RNN. The forgetting was annoying. The serial dependency made
 scaling impossible.</p>
 <h2 id="the-patch-that-became-the-whole-thing"><a class="header" href="#the-patch-that-became-the-whole-thing">The patch that became the whole thing</a></h2>
 <p>In 2014, <a href="https://arxiv.org/abs/1409.0473">Dzmitry Bahdanau and colleagues</a> were building an RNN translator
-and hit the forgetting wall. Their fix: don’t force the decoder to work
-from one summary vector. Keep <em>all</em> the encoder’s states, one per input
-word, and at each output step let the decoder look back over all of them
-and take a weighted average, with the weights learned so that they land on
-whatever’s relevant right now. Translating the word for “cat”, the decoder
-learns to weight the input position holding “cat”. They called the
-mechanism <strong>attention</strong>, and translation quality on long sentences jumped
-immediately.</p>
+and hit the forgetting wall. Their fix: don’t force the decoder, the part
+that writes the translation, to work from one summary vector. Keep <em>all</em>
+the states the encoder builds as it reads the input, one per word. At each
+output step, let the decoder look back over all those states and take a
+weighted average. It learns to give more weight to whatever matters at
+that step. Translating the word for “cat”, the decoder learns to weight
+the input position holding “cat”. They called the mechanism <strong>attention</strong>,
+and translation quality on long sentences jumped immediately.</p>
 <p>Attention fixes one of the two failures. Forgetting: gone, because
 nothing is being summarized; every earlier position stays available and
 gets looked up on demand. Serial dependency: still there, because there is
@@ -315,7 +315,8 @@ content-based lookup over every earlier position), and threw away the recurrence
 <ul>
 <li>Context came in two flavors before 2017: a fixed window over the last
 few tokens, or a fixed-size running summary updated one token at a time.</li>
-<li>N-gram tables explode combinatorially. Neural n-grams fixed the
+<li>N-gram tables explode in size because each extra token in the window
+multiplies the number of possible entries. Neural n-grams fixed the
 generalization problem but kept the hard-coded window.</li>
 <li>RNNs see arbitrary length in principle but forget in practice, and their
 step-by-step dependency makes them impossible to parallelize. The second

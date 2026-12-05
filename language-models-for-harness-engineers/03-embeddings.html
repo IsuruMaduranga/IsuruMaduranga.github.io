@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -200,9 +200,10 @@ the other rows, and anything the model learns about one region of the
 space applies to everything nearby. The same table, read backwards, turns
 the model’s final output back into a probability for every token.</p>
 </blockquote>
-<p>The body book used the word “embeddings” in one place, the RAG chapter, as
-“grep for meaning.” That’s the same object as this one, and by the end of
-this chapter the connection will be exact.</p>
+<p>The body book used the word “embeddings” in one place. Its chapter on
+retrieval-augmented generation (RAG) called them “grep for meaning.”
+That’s the same object as this one, and by the end of this chapter the
+connection will be exact.</p>
 <h2 id="the-table"><a class="header" href="#the-table">The table</a></h2>
 <p>Here it is, from the real GPT-2 weights (chapter 7 explains the loading;
 for now, trust that <code>W["wte.weight"]</code> is a NumPy array read from the file
@@ -239,8 +240,8 @@ run on the real table:</p>
 neighbors a word, and I dropped most of the ones that repeat a word already shown
 with a different capital letter or without its leading space.)</p>
 <p>Nobody wrote these relationships down. The training objective was only
-“predict the next token” (chapter 8), and this structure fell out of it,
-because <code> Monday</code> and <code> Tuesday</code> appear in the same kinds of sentence and
+“predict the next token” (chapter 8), and this structure fell out of it.
+Since <code> Monday</code> and <code> Tuesday</code> appear in the same kinds of sentence,
 the cheapest way for the model to predict well in both cases is to give
 them nearly the same vector. Notice <code> unhappy</code> sitting next to <code> happy</code>:
 they’re opposites to us, but they occur in identical contexts (“I was very
@@ -269,8 +270,8 @@ Rare tokens have worse embeddings. That’s a fact about every model,
 including the one you’re using in production, and it’s part of why models
 are shakier on jargon and proper nouns.</p>
 <h2 id="look-at-it"><a class="header" href="#look-at-it">Look at it</a></h2>
-<p>Seven hundred and sixty-eight dimensions can’t be drawn, but the two
-directions along which a handful of rows vary most can be. This is
+<p>Seven hundred and sixty-eight dimensions can’t be drawn, but you can draw
+the two directions in which a handful of rows vary most. This is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_embedding_space.py"><code>diagrams/gen_embedding_space.py</code></a>,
 run on the real table:</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/embedding_space.png" alt="GPT-2’s embedding table, projected to two dimensions, and the same table read backwards under context"><span class="img-wrapper"><img src="diagrams/embedding_space.png" alt="GPT-2’s embedding table, projected to two dimensions, and the same table read backwards under context"></span></label></p>
@@ -286,12 +287,13 @@ the analogy arithmetic from the last section, made visible.</p>
 <p>Now the thing the left panel <em>can’t</em> show, which is the reason the rest of
 Part I exists. The table is static. <code> tower</code> has one row, and it’s the same
 row whether the sentence is about Paris, London or a chess board. Everything
-the network does after the lookup, the attention and MLP layers of chapters
-5 and 6, exists to turn that one fixed vector into a vector that means
-<em>this</em> tower, in <em>this</em> sentence. If you’ve seen 3Blue1Brown’s animation of
-the word “tower” drifting toward the Eiffel Tower once “Paris” appears
-nearby, that’s the picture to hold. It’s a picture of the running vector each token carries
-through the layers, not of the table.</p>
+the network does after the lookup serves one purpose. The attention and
+multilayer perceptron (MLP) layers in chapters 5 and 6 turn that one fixed
+vector into a vector that means <em>this</em> tower, in <em>this</em> sentence. If
+you’ve seen 3Blue1Brown’s animation of the word “tower” drifting toward
+the Eiffel Tower once “Paris” appears nearby, that’s the picture to hold.
+It’s a picture of the running vector each token carries through the layers,
+not of the table.</p>
 <p>The right panel shows the result, measured. Seven sentences of the form
 “The capital of <em>country</em> is”. The final token is <code> is</code> every time, so the
 lookup hands the network the <em>same</em> row seven times. By the last layer the
@@ -326,11 +328,11 @@ probs = softmax(logits)            # chapter 1's distribution
 </code></pre>
 <p>A dot product with each row gives a score for how much the output vector
 “points toward” each token. Softmax turns the scores into probabilities.
-This is the <strong>unembedding</strong>, and GPT-2 uses the <em>same</em> matrix as the
-embedding, transposed, which is called tying the weights. It saves 38
-million parameters, and it makes a kind of sense: the space you read tokens
-into is the space you write them out of. Many larger models untie them for
-a small quality gain, but the picture is identical either way.</p>
+For this <strong>unembedding</strong>, GPT-2 transposes the <em>same</em> matrix it uses for
+the embedding. Sharing one matrix for both jobs is called tying the weights.
+It saves 38 million parameters, and it makes a kind of sense: the space you
+read tokens into is the space you write them out of. Many larger models
+untie them for a small quality gain, but the picture is identical either way.</p>
 <p>So the whole model is: look up a vector for each token, do something to
 the vectors, compare the final vector against the table. Chapters 4 to 6
 are the “do something.”</p>

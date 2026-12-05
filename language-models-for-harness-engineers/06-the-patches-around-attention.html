@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -203,11 +203,11 @@ encoder half that GPT-style models dropped. Every patch fixes a failure you
 can name, and none of them is deep. This chapter takes them in turn. The
 next chapter runs them all, in NumPy, on real weights.</p>
 <h2 id="patch-1-positions-because-deleting-the-rnn-lost-the-order"><a class="header" href="#patch-1-positions-because-deleting-the-rnn-lost-the-order">Patch 1: positions, because deleting the RNN lost the order</a></h2>
-<p>Recurrence gave you word order for free: tokens arrived one at a time, so
-the state after token five knew it came after token four. Attention has no
-such thing. Leave the mask aside and it gives each word the same output whether the
-input is “dog bites man” or “man bites dog.” The mechanism is a set lookup, and sets have no
-order.</p>
+<p>A recurrent neural network (RNN) gave you word order for free: tokens
+arrived one at a time, so the state after token five knew it came after
+token four. Attention has no such thing. Leave the mask aside and it gives
+each word the same output whether the input is “dog bites man” or
+“man bites dog.” The mechanism is a set lookup, and sets have no order.</p>
 <p>The fix is to <em>tell</em> each token where it is, by adding a “position vector”
 to its embedding before anything else happens. In GPT-2 that’s a second
 lookup table, <code>wpe</code>, with one learned row per position, 1,024 of them:</p>
@@ -232,8 +232,8 @@ Chapter 14 covers how far that lever bends before it breaks.</p>
 <h2 id="patch-2-multiple-heads-because-one-question-isnt-enough"><a class="header" href="#patch-2-multiple-heads-because-one-question-isnt-enough">Patch 2: multiple heads, because one question isn’t enough</a></h2>
 <p>A single attention layer learns one notion of relevance. But a token in
 real text needs several at once. The verb needs its subject. A pronoun
-needs its referent. A closing bracket needs its opener. A word needs the
-previous occurrence of itself.</p>
+needs to find what it refers to. A closing bracket needs its opener. A
+word needs to find where it last appeared.</p>
 <p>So run several attentions in parallel, each with its own small <code>Wq, Wk, Wv</code>, and concatenate their outputs. Each one is called a <strong>head</strong>. GPT-2
 small has 12 heads per layer, each working in 64 dimensions instead of the
 full 768. Here’s the plumbing, from the forward pass in chapter 7:</p>
@@ -269,8 +269,9 @@ communication between positions.</p>
     h = gelu(x @ p["mlp.c_fc.weight"] + p["mlp.c_fc.bias"])    # 768 -&gt; 3072
     return h @ p["mlp.c_proj.weight"] + p["mlp.c_proj.bias"]    # 3072 -&gt; 768
 </code></pre>
-<p>Widen the vector four times, apply <a href="https://arxiv.org/abs/1606.08415">GELU</a> (which is roughly “zero below zero,
-identity above; a smooth on/off switch”), narrow it back. Think of the
+<p>Widen the vector four times, apply <a href="https://arxiv.org/abs/1606.08415">GELU</a>
+(the Gaussian error linear unit, roughly “zero below zero,
+identity above; a smooth on/off switch”), then narrow it back. Think of the
 first matrix as a bank of 3,072 pattern detectors, each one a column of
 that matrix asking “does this token’s current vector look like <em>this</em>?”
 The switch keeps only the detectors that fired. The second matrix adds a
@@ -284,9 +285,10 @@ people say a model “knows” something, this is the layer they’re pointing
 at, and when chapter 9 says knowledge is compressed into the weights, these
 are the weights.</p>
 <p>Most modern models use a gated variant of this layer, called <a href="https://arxiv.org/abs/2002.05202">SwiGLU</a>. It has
-two up-projections instead of one: one goes through a smooth activation and
-is then multiplied, element by element, by the other, so the second acts as
-a learned gate on each detector. Same job, slightly better at it.</p>
+two up-projections (matrices that widen the vector) instead of one. Pass
+the first result through a smooth activation, then multiply it element by
+element by the second, which acts as a learned gate on each detector. Same
+job, slightly better at it.</p>
 <h2 id="patch-4-residuals-and-normalization-because-depth-breaks-training"><a class="header" href="#patch-4-residuals-and-normalization-because-depth-breaks-training">Patch 4: residuals and normalization, because depth breaks training</a></h2>
 <p>The three patches above give you one <strong>block</strong>: attention, then an MLP.
 One block isn’t enough; the model needs to gather information, look up
@@ -294,8 +296,8 @@ facts about what it gathered, gather again using those facts, and so on.
 GPT-2 small stacks 12 blocks. Frontier models stack around a hundred.</p>
 <p>Stack naively and it doesn’t train. Each layer’s output replaces its
 input, so a signal has to survive a hundred transformations to get from
-the bottom to the top, and the correction signal during training (chapter
-8) has to survive the same hundred on the way back down. It doesn’t. The
+the bottom to the top. During training, the correction signal (chapter 8)
+has to survive the same hundred on the way back down. It doesn’t. The
 fix is two lines you will see again in chapter 7’s code:</p>
 <pre><code class="language-python">x = x + attention(layer_norm(x), p)    # add, don't replace
 x = x + mlp(layer_norm(x), p)
@@ -312,7 +314,8 @@ size. Over a hundred additions the stream’s magnitude would otherwise
 drift wherever it likes, and layers would be reading inputs on wildly
 different scales. Normalization is a thermostat. It has a few learned
 parameters and no conceptual content, and every deep network has some
-version of it. Modern models use a lighter variant called <a href="https://arxiv.org/abs/1910.07467">RMSNorm</a>, which
+version of it. Modern models use a lighter variant called root mean square
+layer normalization (<a href="https://arxiv.org/abs/1910.07467">RMSNorm</a>), which
 skips the recentering. Same job.</p>
 <p>Neither of these is specific to transformers. Residuals come from <a href="https://arxiv.org/abs/1512.03385">image
 networks in 2015</a>; <a href="https://arxiv.org/abs/1607.06450">layer normalization</a> followed in 2016, also before
@@ -373,7 +376,7 @@ exactly this pattern with bigger matrices and more blocks.</p>
 <p>Attention’s cost grows with the square of the context. The score matrix in
 patch 2’s code is <code>(12, T, T)</code> in every layer: double the tokens and each
 of those grids is four times bigger.
-Chapter 14 is about how it limits context windows.</p>
+Chapter 14 shows how that cost limits context windows.</p>
 <p>Learned positions also set a hard ceiling. GPT-2’s <code>wpe</code> table has 1,024
 rows, so token 1,025 has no position vector and the model cannot be run on
 it at all. Rotary embeddings soften that limit rather than remove it. And

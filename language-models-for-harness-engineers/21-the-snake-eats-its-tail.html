@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -218,10 +218,10 @@ it is measured on (the held-out last 10% of the corpus must stay held out).
 choose changes carefully. Each run must finish in under 6 minutes of wall
 clock. … Do not ask me questions; make your own decisions.</p>
 </blockquote>
-<p>The <strong>checker</strong> is the validation loss on the held-out last tenth of the
-corpus, which chapter 8 taught you to trust because the model never trains
-on it. The <strong>budget</strong> is four runs, each capped at six minutes of wall clock
-(training itself takes about three).
+<p>The <strong>checker</strong> is the validation loss on the last tenth of the corpus.
+Chapter 8 taught you to trust that loss because the model never trains on
+that part of the text. The <strong>budget</strong> is four runs, each capped at six
+minutes of wall clock (training itself takes about three).
 The <strong>rule</strong> about not touching the measurement is there for a reason that
 will become obvious. The whole record, transcripts and diffs, is in
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/tree/main/experiments/self-improve"><code>experiments/self-improve/</code></a>.</p>
@@ -405,8 +405,8 @@ judgment, and unverified judgments don’t make loops.</p>
 didn’t edit the split. Chapter 11’s coding models edited the tests. Chapter
 20’s benchmarks are contaminated. When the thing being improved is also the
 thing proposing improvements, every blind spot in the checker is a reward.
-The defenses are checkers the model can’t see, judges in ensembles, and
-someone reading the diff.</p>
+The defenses are checkers the model can’t see, judges whose verdicts are
+combined, and someone reading the diff.</p>
 <p><strong>The body is a budget.</strong> Fifty rounds and a synchronous loop killed the
 researcher mid-experiment. At a lab, the budget is compute, and the labs
 say their researchers’ compute requests are routinely cut. A loop that
@@ -426,13 +426,14 @@ times. That’s the state of the art at the labs too, at a larger scale: the
 loop turns a few times a year, and people decide what goes into it each
 time.</p>
 <h2 id="what-agi-and-asi-are-pointing-at"><a class="header" href="#what-agi-and-asi-are-pointing-at">What “AGI” and “ASI” are pointing at</a></h2>
-<p>I’ve avoided the word because it has no mechanism. There’s no layer, loss
-or serving trick called AGI. What people mean by it, as far as I can tell,
-is a prediction about <em>this loop</em>: that if it keeps turning, the model
-eventually does everything I did on my desk, including choosing the task
-and winding the loop, on every problem, better than we would. Whether
-that’s right isn’t a question this book can answer, and the people closest
-to it disagree by years.</p>
+<p>I’ve avoided the term artificial general intelligence (AGI) because it
+has no mechanism. There’s no layer, loss or serving trick called AGI. As
+far as I can tell, people are making a prediction about <em>this loop</em>. If
+it keeps turning, they expect the model to do everything I did on my desk,
+including choosing the task and winding the loop. Eventually it would do
+all that on every problem, better than we would. Whether that’s right
+isn’t a question this book can answer, and the people closest to it
+disagree by years.</p>
 <p>The word after it is <strong>ASI</strong>, artificial superintelligence. AGI asks for a
 system that matches people across the board. ASI asks for one that beats
 all of them: one widely used ladder defines its top level as “outperforming

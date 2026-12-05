@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -212,7 +212,7 @@ chapters you’ve read.</p>
 </thead>
 <tbody>
 <tr><td><code>DeepSeek</code></td><td>the lab that did the <em>post</em>-training</td><td>10, 11</td></tr>
-<tr><td><code>R1</code></td><td>the teacher: a reasoning model that DeepSeek RL-trained to think before answering</td><td>11</td></tr>
+<tr><td><code>R1</code></td><td>the teacher, a reasoning model that DeepSeek trained with reinforcement learning (RL) to think before answering</td><td>11</td></tr>
 <tr><td><code>Distill</code></td><td>a small student trained on the big model’s outputs</td><td>12</td></tr>
 <tr><td><code>Qwen</code></td><td>the <em>base</em> model’s lab; this student is Qwen’s pretrained weights, fine-tuned on R1’s outputs rather than RL-trained itself</td><td>9, 12</td></tr>
 <tr><td><code>7B</code></td><td>seven billion parameters, all active (dense)</td><td>6, 16</td></tr>
@@ -242,15 +242,15 @@ chapters you’ve read.</p>
 <tbody>
 <tr><td>Parameters, “7B”, “405B”</td><td>the count of floats in the weight dictionary</td><td>ch. 6, 7</td></tr>
 <tr><td>Active parameters</td><td>how many of those a single token touches; the cost driver</td><td>ch. 16</td></tr>
-<tr><td>Dense / MoE</td><td>one MLP per block, or many with a router</td><td>ch. 16</td></tr>
-<tr><td>Looped, “recurrent depth”, “2 loops”</td><td>the same blocks applied more than once per token; blocks outside the loop, plus blocks in the loop times passes, is the work per token</td><td>ch. 17</td></tr>
+<tr><td>Dense / MoE</td><td>one multilayer perceptron (MLP) per block in a dense model. In a mixture of experts, a router picks from several MLPs</td><td>ch. 16</td></tr>
+<tr><td>Looped, “recurrent depth”, “2 loops”</td><td>the same blocks run more than once per token. To get the work per token, count each block outside the loop once and each block inside once per pass</td><td>ch. 17</td></tr>
 <tr><td>Layers, hidden size, heads</td><td>how many blocks, how wide the residual stream, how many parallel lookups</td><td>ch. 6</td></tr>
-<tr><td>GQA, “8 KV heads”</td><td>fewer key/value heads than query heads, to shrink the cache</td><td>ch. 13</td></tr>
+<tr><td>GQA, “8 KV heads”</td><td>grouped-query attention uses fewer key/value heads than query heads to shrink the cache</td><td>ch. 13</td></tr>
 <tr><td>RoPE, “rope theta”</td><td>rotary position encoding and how slowly it rotates (bigger = longer context)</td><td>ch. 6, 14</td></tr>
-<tr><td>SwiGLU, RMSNorm</td><td>the modern MLP and norm variants</td><td>ch. 6, 7</td></tr>
-<tr><td>Vocabulary size, “128k vocab”</td><td>how many distinct tokens (the base bytes plus the BPE merges); bigger is fairer to non-English and costs embedding parameters</td><td>ch. 2, 3</td></tr>
+<tr><td>SwiGLU, RMSNorm</td><td>the modern MLP has a gate, and the modern normalization skips recentering</td><td>ch. 6, 7</td></tr>
+<tr><td>Vocabulary size, “128k vocab”</td><td>how many distinct tokens you get from the base bytes plus the merges in byte-pair encoding (BPE). A bigger vocabulary is fairer to non-English text and needs more embedding parameters</td><td>ch. 2, 3</td></tr>
 <tr><td>Context length</td><td>the longest position trained; hard edge</td><td>ch. 14</td></tr>
-<tr><td>Training tokens, “15T”</td><td>how much text pretraining saw; compare to parameters for the memorization story</td><td>ch. 9</td></tr>
+<tr><td>Training tokens, “15T”</td><td>how much text the model saw during pretraining. Compare the token and parameter counts to judge the risk of memorization</td><td>ch. 9</td></tr>
 <tr><td>Knowledge cutoff</td><td>when the crawl stopped</td><td>ch. 9</td></tr>
 <tr><td>Base</td><td>pretrained only; continues text</td><td>ch. 9</td></tr>
 <tr><td>Instruct / Chat</td><td>supervised fine-tuning plus preference tuning</td><td>ch. 10</td></tr>
@@ -258,7 +258,7 @@ chapters you’ve read.</p>
 <tr><td>“Distilled”</td><td>trained to imitate a larger model’s outputs</td><td>ch. 12</td></tr>
 <tr><td>Q4_K_M, GPTQ, AWQ, FP8, “GGUF”</td><td>quantization recipes and file formats</td><td>ch. 18</td></tr>
 <tr><td>Multimodal, “vision”</td><td>a patch encoder and projector feeding the same sequence</td><td>ch. 19</td></tr>
-<tr><td>Tokens per second, TTFT</td><td>decode speed (bandwidth-bound) and prefill time</td><td>ch. 13</td></tr>
+<tr><td>Tokens per second, TTFT</td><td>decode speed (bandwidth-bound) and time to first token (prefill time)</td><td>ch. 13</td></tr>
 <tr><td>Temperature, top-p defaults</td><td>the serving layer’s picker settings</td><td>ch. 15</td></tr>
 <tr><td>Function calling, JSON mode, “structured outputs”</td><td>tool-format training plus constrained decoding</td><td>ch. 11, 15</td></tr>
 </tbody>
@@ -273,11 +273,11 @@ means the post-training isn’t finished.</p>
 <p>A card that says “open” almost always means <strong>open weights</strong>: you can
 download the dictionary of floats and run it, under a license. You almost
 never get the training data, the data pipeline (chapter 9’s
-secret), or the training code. You can fine-tune it (chapter 12), quantize
-it (chapter 18), and serve it, but you can’t reproduce it, and you can’t
-audit what it read. The license matters too: several “open” licenses forbid
-commercial use above a user threshold or in certain domains. Read the
-license, not the adjective.</p>
+secret), or the training code. You can fine-tune the model (chapter 12),
+quantize it (chapter 18), and serve it. You still can’t reproduce the
+model from scratch or audit what it read. The license matters too: several
+“open” licenses forbid commercial use above a user threshold or in certain
+domains. Read the license, not the adjective.</p>
 <h2 id="benchmarks-and-how-to-read-a-table-of-them"><a class="header" href="#benchmarks-and-how-to-read-a-table-of-them">Benchmarks, and how to read a table of them</a></h2>
 <p>Every card has a table of scores, and the scores are less informative than
 they look.</p>
@@ -287,11 +287,11 @@ they look.</p>
 <tr><th>Benchmark</th><th>What it tests</th><th>The catch</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="https://arxiv.org/abs/2009.03300">MMLU</a></td><td>multiple-choice questions across 57 subjects</td><td>contamination: the questions are on the internet and in the training data. Near-saturated.</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2009.03300">MMLU</a></td><td>multiple-choice questions across 57 subjects</td><td>contamination: the questions are on the internet and in the training data. Scores are already close to the maximum.</td></tr>
 <tr><td><a href="https://arxiv.org/abs/2110.14168">GSM8K</a>, <a href="https://arxiv.org/abs/2103.03874">MATH</a></td><td>grade-school and competition math</td><td>the same contamination, plus chain-of-thought dependence: scores depend on how many thinking tokens were allowed (ch. 11)</td></tr>
 <tr><td><a href="https://arxiv.org/abs/2107.03374">HumanEval</a></td><td>write a Python function to pass tests</td><td>small, old, memorized. <a href="https://arxiv.org/abs/2310.06770">SWE-bench</a> (fix a real GitHub issue) is the harder successor and depends heavily on the harness used to run it</td></tr>
 <tr><td><a href="https://github.com/gkamradt/LLMTest_NeedleInAHaystack">Needle in a haystack</a></td><td>find one sentence in a long context</td><td>measures the edge, not the slope (ch. 14)</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a> / human preference</td><td>which reply do people prefer, blind</td><td>rewards the same things RLHF does: confidence, length, formatting (ch. 10). A style, not a capability.</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a> / human preference</td><td>which reply do people prefer, blind</td><td>rewards the same things as reinforcement learning from human feedback (RLHF): confidence, length, formatting (ch. 10). A style, not a capability.</td></tr>
 </tbody>
 </table>
 </div>
@@ -315,9 +315,10 @@ needle score, and, if you’re lucky, a multi-fact or reasoning score at
 length (chapter 14).</li>
 <li><strong>What does the tokenizer do to my text?</strong> Tokenize a real sample. For
 non-English and code this changes the price and the quality (chapter 2).</li>
-<li><strong>What’s the output-to-input price ratio, and does it cache?</strong> That
-tells you the serving setup and whether the body book’s array
-discipline will pay off (chapters 13, 18).</li>
+<li><strong>What’s the output-to-input price ratio, and does it cache?</strong> Those
+answers tell you how the provider serves the model and whether it pays
+to keep the start of the message array stable, as the body book advises
+(chapters 13, 18).</li>
 </ol>
 <p>Five answers locate any model on the map you now carry. Nothing in the
 announcement will be outside it, except one claim that isn’t about a model

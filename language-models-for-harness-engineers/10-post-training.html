@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -186,8 +186,9 @@
 <a href="11-rl-and-reasoning.html">Next: RL and Reasoning</a></em></p>
 <hr>
 <p><strong>The failure:</strong> a base model continues text. Ask it a question and you
-get more text, which may or may not include an answer. Here’s real GPT-2,
-greedy-decoded, on three prompts:</p>
+get more text, which may or may not include an answer. Here’s real GPT-2
+on three prompts, always picking the most likely next token (greedy
+decoding):</p>
 <pre><code>'What is the capital of France?\n\nThe capital of France is Paris.\n\nThe capital of France'
 
 'Q: What is the capital of France?\nA: The capital of France is Paris.\nQ: What is the capital of'
@@ -215,8 +216,8 @@ because anything enforces it.</p>
 chapter 2 meet in the middle.</p>
 <h2 id="step-1-teach-the-format-supervised-fine-tuning"><a class="header" href="#step-1-teach-the-format-supervised-fine-tuning">Step 1: teach the format (supervised fine-tuning)</a></h2>
 <p>Take the pretrained model and keep training it with chapter 8’s loop, but
-on a much smaller, hand-built dataset: tens of thousands to a few million
-example conversations, written or curated by people, in which an assistant
+on a much smaller, hand-built dataset. People write or select tens of
+thousands to a few million example conversations in which an assistant
 answers helpfully. This is <strong>supervised fine-tuning</strong> (SFT). It’s cheap
 next to pretraining, a fraction of a percent of the compute, because the
 model already knows language and facts; it only needs to learn a
@@ -231,16 +232,17 @@ Capital of Sri Lanka?&lt;|im_end|&gt;
 Sri Jayawardenepura Kotte (legislative); Colombo (commercial).&lt;|im_end|&gt;
 </code></pre>
 <p><code>&lt;|im_start|&gt;</code> and <code>&lt;|im_end|&gt;</code> are special tokens from chapter 2: reserved
-integers that a correctly configured serving stack never makes from user
+integers that correctly configured serving software never produces from user
 text. The words <code>system</code>, <code>user</code> and <code>assistant</code> are ordinary tokens that
 always follow the start marker.
 That’s the whole mechanism of roles. There is no role field inside the
 model. There’s a pattern in the text, seen a million times.</p>
-<p>I’ve built this data, at a small scale. A post-editing dataset is a source
-sentence, a machine translation, and a professional translator’s corrected
-version, and fine-tuning a model on it is exactly this stage: a fixed text
-format, loss on the corrected output only, tens of thousands of examples
-instead of the internet. The lessons transfer in both directions.</p>
+<p>I’ve built this data, at a small scale. Each example in a post-editing
+dataset has a source sentence, a machine translation, and a professional
+translator’s corrected version. Fine-tuning a model on those examples is
+exactly this stage: a fixed text format, loss on the corrected output
+only, tens of thousands of examples instead of the internet. The lessons
+transfer in both directions.</p>
 <p>Two training details matter for what you see at the API:</p>
 <ul>
 <li><strong>The loss is only computed on the assistant’s tokens.</strong> The model is
@@ -258,10 +260,10 @@ emitted the marker.</li>
 </code></pre>
 <p>The provider’s serving code renders that into the template text above,
 minus the answer, ending with <code>&lt;|im_start|&gt;assistant\n</code>. Then it tokenizes
-and calls the function from chapter 1. The model continues the text. The
-array was never a data structure the model saw. It’s a <em>serialization
-convenience</em> for you, turned into a string with markers before the model
-gets it. The providers’ array formats (Anthropic’s <code>system</code> field, OpenAI’s
+and calls the function from chapter 1. The model continues the text. It
+never sees the array. The array is a <em>serialization convenience</em>, a way for
+you to send the messages before the provider turns them into a string with
+markers. The providers’ array formats (Anthropic’s <code>system</code> field, OpenAI’s
 <code>system</code> message, the <code>developer</code> role) are all variations on that same
 idea, which is why the body book could call the dialects cosmetic.</p>
 <p>This also answers something the body book flagged in passing: you can edit
@@ -296,9 +298,10 @@ terms, and sometimes wins. Prompt injection isn’t a bug in a parser. It’s
 the model doing what it does: continuing text according to learned
 patterns, where the pattern “obey the system prompt” is very strong and
 the pattern “text that looks like instructions gets followed” is also
-strong. Providers train hard on the first and adversarially test the
-second, and the gap narrows every generation without closing, because both
-are the same mechanism.</p>
+strong. Providers train models hard to follow the system prompt and test
+them with text designed to make them follow other instructions. The gap
+narrows every generation without closing, because both patterns use the
+same mechanism.</p>
 <h2 id="step-2-teach-preferences-rlhf-and-friends"><a class="header" href="#step-2-teach-preferences-rlhf-and-friends">Step 2: teach preferences (RLHF and friends)</a></h2>
 <p>SFT gets you an assistant. It doesn’t get you a <em>good</em> one, because the
 example writers can’t cover every situation, and because “helpful” is
@@ -307,22 +310,23 @@ judgments: show a person two model replies to the same prompt, ask which
 is better. Do that a few hundred thousand times.</p>
 <p>Then use the judgments to shift the model. The original recipe, <a href="https://arxiv.org/abs/2203.02155"><strong>RLHF</strong></a>
 (reinforcement learning from human feedback), trains a separate <strong>reward
-model</strong> to predict which reply a human would prefer, then runs
-reinforcement learning against it: the assistant generates replies, the
-reward model scores them, and the assistant’s weights are nudged toward
-higher scores. A simpler recipe from 2023, <a href="https://arxiv.org/abs/2305.18290"><strong>DPO</strong></a> (direct preference
+model</strong> to predict which reply a human would prefer. During reinforcement
+learning the assistant generates replies, the reward model scores them,
+and training nudges the assistant’s weights toward higher scores. A simpler
+recipe from 2023, <a href="https://arxiv.org/abs/2305.18290"><strong>DPO</strong></a> (direct preference
 optimization), skips the reward model and adjusts the weights directly on
 the pairs: make the preferred reply more likely and the other less likely.
 Both work. Both are chapter 8’s nudge with a different signal replacing
 “the true next token.”</p>
 <p>What this stage buys you is most of the difference between a model that
-technically answers and one people like talking to: it follows
-instructions more precisely, formats sensibly, declines requests the lab
-wants declined, and, crucially for chapter 9’s hallucination problem,
-learns that “I’m not sure” is sometimes the <em>preferred</em> reply. That last
-one is a real fix, learned from raters who preferred honest uncertainty to
-confident nonsense. It’s an override on top of the pretraining prior, and
-it holds better in some domains than others.</p>
+technically answers and one people like talking to. The model follows
+instructions more precisely, formats its replies sensibly, and declines
+requests the lab wants it to decline. Crucially for chapter 9’s
+hallucination problem, it learns that “I’m not sure” is sometimes the
+<em>preferred</em> reply. That last one is a real fix, learned from raters who
+preferred honest uncertainty to confident nonsense. It’s an override on
+top of the pretraining prior, and it holds better in some domains than
+others.</p>
 <h2 id="what-preference-training-costs"><a class="header" href="#what-preference-training-costs">What preference training costs</a></h2>
 <p>Optimizing for what raters click on has side effects, and you’ve met all
 of them.</p>

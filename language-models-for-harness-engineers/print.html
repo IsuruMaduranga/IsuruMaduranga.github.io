@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -181,22 +181,24 @@
                         <h1 id="language-models-for-harness-engineers"><a class="header" href="#language-models-for-harness-engineers">Language Models for Harness Engineers</a></h1>
 <p><em>The harness is the body. This is the brain.</em></p>
 <p><em>By <a href="https://isuruwijesiri.com">Isuru Wijesiri</a>. Version 1.0, December 2026.</em></p>
-<p>Everyone talks about large language models like they’re a new kind of
-physics: attention, transformers, 175 billion parameters, RLHF, mixture of
-experts, reasoning models, 1M-token context windows. Stack enough of those
-words together and it sounds like there’s a machine underneath that only
-people with a PhD are allowed to understand.</p>
+<p>Everyone talks about large language models (LLMs) like they’re a new kind
+of physics: attention, transformers, 175 billion parameters, RLHF
+(reinforcement learning from human feedback), mixture of experts, reasoning
+models, 1M-token context windows. Stack enough of those words together and
+it sounds like there’s a machine underneath that only people with a PhD
+are allowed to understand.</p>
 <p>There isn’t.</p>
 <blockquote>
-<p>An LLM is one function: a sequence of tokens in, a probability for every
-possible next token out. Everything the field talks about is one of three
-things: how that function is <strong>built</strong> (the transformer), how it was
-<strong>taught</strong> (training), or how it is <strong>run</strong> (inference). Every part of each
-was added because something concrete failed, and none of it is magic.</p>
+<p>An LLM is one function: a sequence of tokens (chunks of text) in, a
+probability for every possible next token out. Everything the field talks
+about is one of three things: how that function is <strong>built</strong> (the
+transformer), how it was <strong>taught</strong> (training), or how it is <strong>run</strong>
+(inference). Every part of each was added because something concrete
+failed, and none of it is magic.</p>
 </blockquote>
-<p>I’m not guessing at this either. I started in AI in 2018, in my second
-year of university, with Andrew Ng’s course, and spent the next few years on
-what we now call classical machine learning: gradient boosting, support
+<p>I’m not guessing at this either. I started in AI in 2018 with Andrew Ng’s
+course, in my second year of university. I spent the next few years on what
+we now call classical machine learning: gradient boosting, support
 vector machines, convolutional networks, and recurrent networks for text,
 back when a recurrent network was the best way to model a sentence. In 2023,
 when I started building harnesses, I started studying LLMs the way I’d
@@ -205,13 +207,14 @@ thousands of them if you count the small classical ones that fit on a laptop
 and finished in minutes, which is how you learn what a loss curve is telling
 you. Since 2023 I’ve fine-tuned a few hundred language models, from a
 Transformer trained from scratch, through a pretrained
-translation model, to the Gemma family at one to twelve billion parameters,
-for two papers on machine translation into Sinhala and Tamil:
-<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>, a multi-domain
-parallel dataset and benchmark, and
-<a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but Wrong</a>, a black-box
-inference-time diagnostic for post-editing models, accepted at Findings of
-EMNLP 2026. I’ve also trained small <a href="https://isuruwijesiri.com/projects/3_code_retrieval/">embedding models for code
+translation model, to the Gemma family at one to twelve billion parameters.
+I did that work for two papers on machine translation into Sinhala and Tamil.
+<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
+is a multi-domain parallel dataset and benchmark.
+<a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but Wrong</a>
+describes a way to check post-editing models as you run them, without
+looking inside them. The paper was accepted at Findings of EMNLP 2026.
+I’ve also trained small <a href="https://isuruwijesiri.com/projects/3_code_retrieval/">embedding models for code
 search</a>. The trained models are on
 <a href="https://huggingface.co/isuruwijesiri/models">Hugging Face</a>. Low-resource languages
 are a good teacher: every weakness in a model shows up first where the data
@@ -243,8 +246,8 @@ framework, no buzzword tour.</p>
 answers it by the end. If you haven’t read <em>Harness Engineering 101</em>,
 the questions stand on their own.</p>
 <h3 id="if-you-came-from-the-harness-book"><a class="header" href="#if-you-came-from-the-harness-book">If you came from the harness book</a></h3>
-<p>Each row is something <em>Harness Engineering 101</em> told you to do or to take
-on trust, and the chapter here that shows the mechanism under it.</p>
+<p>Each row pairs something <em>Harness Engineering 101</em> told you to do or to
+take on trust with the chapter that shows how it works.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -393,15 +396,15 @@ about the middle. That was the right call for building the body. It is the
 wrong call for this book, so here is the box, opened, in one sentence.</p>
 <p><strong>The failure:</strong> a black box that “predicts the next token” tells you
 nothing you can build with or debug. The body book could treat the model as
-an opaque function because it only needed to call it. To understand why it
-behaves as it does, you need to see what “predicts the next token” means
-in code.</p>
+an opaque function because the harness only needed to call it. To understand
+why it behaves as it does, you need to see what “predicts the next token”
+means in code.</p>
 <blockquote>
-<p><strong>An LLM is a function that takes a sequence of tokens and returns one
-number for every token in its vocabulary: the probability that this token
-comes next.</strong> That’s the entire interface. It has no memory, no goals, no
-loop. Something outside the function picks a token from those
-probabilities, appends it, and calls the function again.</p>
+<p><strong>A large language model (LLM) is a function that takes a sequence of
+tokens and returns one number for every token in its vocabulary: the
+probability that this token comes next.</strong> That’s the entire interface.
+It has no memory, no goals, no loop. Something outside the function picks
+a token from those probabilities, appends it, and calls the function again.</p>
 </blockquote>
 <p>Everything in this book is about that one function. Part I is how it’s
 built. Part II is how it was taught. Part III is how it’s run. If you keep
@@ -449,10 +452,10 @@ the 28 commonest characters so it fits on a page):</p>
 <p>Read the <code>T</code> row: 0.78 of it goes to <code>h</code>, because the book says “The” a
 lot. Read the <code>v</code> row: 0.68 to <code>e</code>. Read the <code>␣</code> (space) row: the first
 letters of words, spread thin. The cells in the figure read a little higher
-(0.83 and 0.72) because the grid keeps only 28 characters and renormalizes
-each row over them. The numbers above are the full model’s. That grid is
-the “brain.” There is nothing else in <code>v0_bigram.py</code> that knows anything
-about English.</p>
+(0.83 and 0.72) because the grid keeps only 28 characters and rescales the
+probabilities in each row so they still add up to one. The numbers above
+are the full model’s. That grid is the “brain.” There is nothing else in
+<code>v0_bigram.py</code> that knows anything about English.</p>
 <h2 id="the-loop-lives-outside-the-model"><a class="header" href="#the-loop-lives-outside-the-model">The loop lives outside the model</a></h2>
 <p>Now make it talk. The function above returns probabilities and stops.
 Generating text takes a <em>second</em> piece of code, and keeping the two
@@ -555,9 +558,9 @@ token out. No memory, no goals, no loop.</li>
 <li>Generation is a separate loop that picks a token, appends it, and calls
 the function again. Temperature and every other “creativity” knob live in
 the picker, not the model.</li>
-<li>A counting table already has the full shape of an LLM. The difference
-between it and GPT is entirely in how the probabilities are computed and
-how the machine that computes them was filled in.</li>
+<li>A counting table already has the full shape of an LLM. The table and GPT
+differ only in how they compute the probabilities and how training fills
+in the numbers they use.</li>
 <li>The three shelves: built, taught, run. Every term you meet from here on
 goes on one of them.</li>
 </ul>
@@ -614,12 +617,13 @@ Glue the most common pair into a new token. Repeat until the vocabulary is
 the size you want. Encoding new text later means replaying those merges in
 the order they were learned. It’s the bigram counting from chapter 1,
 pointed at a different job.</p>
-<p>The one production detail worth knowing: before counting, the text is split
-into chunks (words, numbers, punctuation runs) by a regular expression, and
-merges never cross a chunk boundary. This stops the tokenizer from learning
-tokens like <code>.The</code> that glue a sentence’s end to the next one’s start. It
-also means the space <em>before</em> a word becomes part of the word’s token,
-which is why <code> strawberry</code> and <code>strawberry</code> are different tokens.</p>
+<p>One production detail is worth knowing. Before counting, the tokenizer
+uses a regular expression to split the text into chunks (words, numbers,
+runs of punctuation). Merges never cross a chunk boundary. This stops the
+tokenizer from learning tokens like <code>.The</code> that glue a sentence’s end to
+the next one’s start. It also means the space <em>before</em> a word becomes part
+of the word’s token, which is why <code> strawberry</code> and <code>strawberry</code> are
+different tokens.</p>
 <p>Train it on the harness book to a vocabulary of 512 and watch what it
 learns:</p>
 <pre><code>vocab 512: 182,219 chars -&gt; 91,972 tokens (1.98 chars/token)
@@ -675,16 +679,16 @@ its training data, text about “strawberry” was followed by text spelling
 it out. It’s being asked to count the r’s in a word it almost never sees
 spelled out letter by letter. When models get this wrong it isn’t a reasoning failure and it
 isn’t stupidity. It’s that you asked a blind person about a color, and then
-laughed at the answer. Newer models usually get it
-right anyway, because there’s now plenty of training text explaining
-exactly this, and because reasoning models (chapter 11) learn to spell the
-word out token by token first, which turns it into a problem they can see.</p>
+laughed at the answer. Newer models usually get it right anyway, because
+there’s now plenty of training text explaining exactly this. Reasoning
+models (chapter 11) also learn to spell the word out token by token first,
+which turns it into a problem they can see.</p>
 <p><strong>Why everything is priced in tokens.</strong> One token is one position in the
 sequence, and the layers do the same fixed amount of work per position:
-one pass through every layer. Attention adds a term that grows with the
-context (chapters 5 and 13 return to it), but the price still tracks the
-number of tokens, and the context window is a count of positions the
-architecture can handle. Tokens aren’t a billing abstraction someone
+one pass through every layer. Attention adds work that grows with the
+context (chapters 5 and 13 return to that cost), but the price still
+tracks the number of tokens. The context window counts how many positions
+the architecture can handle. Tokens aren’t a billing abstraction someone
 chose. They’re the unit of work.</p>
 <p><strong>The language tax.</strong> “The model is the brain” in English is six tokens. In
 Sinhala it’s thirty-five, because GPT-2’s merges were learned from mostly
@@ -694,10 +698,11 @@ times less of it fits in the context window, and the model is also <em>worse</em
 at it, because it’s learning the language from byte fragments rather than
 meaningful chunks. Modern tokenizers have grown to 100,000 to 250,000
 tokens partly to spread the merges over more languages, and the tax has
-shrunk, but it hasn’t gone away. I’ve paid this tax. Fine-tuning translation models into Sinhala and Tamil,
-the first habit you form is to tokenize a sample before estimating anything,
-because a Sinhala sentence in a mostly-English tokenizer runs several times
-the tokens of its English pair, and every one of those tokens is a byte
+shrunk, but it hasn’t gone away. I’ve paid this tax. When you fine-tune
+models to translate into Sinhala and Tamil, the first habit you form is
+to tokenize a sample before estimating anything. With a mostly-English
+tokenizer, a Sinhala sentence takes several times as many tokens as the
+same sentence in English. Every one of those Sinhala tokens is a byte
 fragment the model has to learn the language from. If you build for a
 non-English market, tokenize your real text before you estimate cost.</p>
 <p><strong>Arithmetic.</strong> <code>1234567</code> becomes <code>123</code>, <code>45</code>, <code>67</code>. The model is asked to
@@ -720,12 +725,12 @@ between documents, so the model can learn that “a document ends here and
 something unrelated begins.” Modern models have a handful more of these:
 markers for the start and end of a message, for who is speaking, for the
 start of a tool call. They’re ordinary integers to the model, but a
-correctly configured serving stack refuses to turn user text into them
-(many libraries will parse special tokens out of text unless told not to). Chapter 10 shows how
-those few reserved integers are the entire mechanism behind roles, chat
-templates and the JSON array you send to an API. Keep this fact in your
-pocket until then: <strong>the model has no concept of “user” or “system.”</strong> It
-has token 50256 and its friends.</p>
+correctly configured serving stack refuses to turn user text into them.
+Many libraries recognize special tokens in text unless you turn that
+behavior off. Chapter 10 shows how those few reserved integers are the
+entire mechanism behind roles, chat templates and the JSON array you send
+to an API. Keep this fact in your pocket until then: <strong>the model has no
+concept of “user” or “system.”</strong> It has token 50256 and its friends.</p>
 <h2 id="what-the-model-receives"><a class="header" href="#what-the-model-receives">What the model receives</a></h2>
 <p>After the tokenizer runs, the input to the function from chapter 1 is a
 list of integers, each between 0 and about 50,000 (or 200,000, for a modern
@@ -776,9 +781,10 @@ the other rows, and anything the model learns about one region of the
 space applies to everything nearby. The same table, read backwards, turns
 the model’s final output back into a probability for every token.</p>
 </blockquote>
-<p>The body book used the word “embeddings” in one place, the RAG chapter, as
-“grep for meaning.” That’s the same object as this one, and by the end of
-this chapter the connection will be exact.</p>
+<p>The body book used the word “embeddings” in one place. Its chapter on
+retrieval-augmented generation (RAG) called them “grep for meaning.”
+That’s the same object as this one, and by the end of this chapter the
+connection will be exact.</p>
 <h2 id="the-table"><a class="header" href="#the-table">The table</a></h2>
 <p>Here it is, from the real GPT-2 weights (chapter 7 explains the loading;
 for now, trust that <code>W["wte.weight"]</code> is a NumPy array read from the file
@@ -815,8 +821,8 @@ run on the real table:</p>
 neighbors a word, and I dropped most of the ones that repeat a word already shown
 with a different capital letter or without its leading space.)</p>
 <p>Nobody wrote these relationships down. The training objective was only
-“predict the next token” (chapter 8), and this structure fell out of it,
-because <code> Monday</code> and <code> Tuesday</code> appear in the same kinds of sentence and
+“predict the next token” (chapter 8), and this structure fell out of it.
+Since <code> Monday</code> and <code> Tuesday</code> appear in the same kinds of sentence,
 the cheapest way for the model to predict well in both cases is to give
 them nearly the same vector. Notice <code> unhappy</code> sitting next to <code> happy</code>:
 they’re opposites to us, but they occur in identical contexts (“I was very
@@ -845,8 +851,8 @@ Rare tokens have worse embeddings. That’s a fact about every model,
 including the one you’re using in production, and it’s part of why models
 are shakier on jargon and proper nouns.</p>
 <h2 id="look-at-it"><a class="header" href="#look-at-it">Look at it</a></h2>
-<p>Seven hundred and sixty-eight dimensions can’t be drawn, but the two
-directions along which a handful of rows vary most can be. This is
+<p>Seven hundred and sixty-eight dimensions can’t be drawn, but you can draw
+the two directions in which a handful of rows vary most. This is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_embedding_space.py"><code>diagrams/gen_embedding_space.py</code></a>,
 run on the real table:</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/embedding_space.png" alt="GPT-2’s embedding table, projected to two dimensions, and the same table read backwards under context"><span class="img-wrapper"><img src="diagrams/embedding_space.png" alt="GPT-2’s embedding table, projected to two dimensions, and the same table read backwards under context"></span></label></p>
@@ -862,12 +868,13 @@ the analogy arithmetic from the last section, made visible.</p>
 <p>Now the thing the left panel <em>can’t</em> show, which is the reason the rest of
 Part I exists. The table is static. <code> tower</code> has one row, and it’s the same
 row whether the sentence is about Paris, London or a chess board. Everything
-the network does after the lookup, the attention and MLP layers of chapters
-5 and 6, exists to turn that one fixed vector into a vector that means
-<em>this</em> tower, in <em>this</em> sentence. If you’ve seen 3Blue1Brown’s animation of
-the word “tower” drifting toward the Eiffel Tower once “Paris” appears
-nearby, that’s the picture to hold. It’s a picture of the running vector each token carries
-through the layers, not of the table.</p>
+the network does after the lookup serves one purpose. The attention and
+multilayer perceptron (MLP) layers in chapters 5 and 6 turn that one fixed
+vector into a vector that means <em>this</em> tower, in <em>this</em> sentence. If
+you’ve seen 3Blue1Brown’s animation of the word “tower” drifting toward
+the Eiffel Tower once “Paris” appears nearby, that’s the picture to hold.
+It’s a picture of the running vector each token carries through the layers,
+not of the table.</p>
 <p>The right panel shows the result, measured. Seven sentences of the form
 “The capital of <em>country</em> is”. The final token is <code> is</code> every time, so the
 lookup hands the network the <em>same</em> row seven times. By the last layer the
@@ -902,11 +909,11 @@ probs = softmax(logits)            # chapter 1's distribution
 </code></pre>
 <p>A dot product with each row gives a score for how much the output vector
 “points toward” each token. Softmax turns the scores into probabilities.
-This is the <strong>unembedding</strong>, and GPT-2 uses the <em>same</em> matrix as the
-embedding, transposed, which is called tying the weights. It saves 38
-million parameters, and it makes a kind of sense: the space you read tokens
-into is the space you write them out of. Many larger models untie them for
-a small quality gain, but the picture is identical either way.</p>
+For this <strong>unembedding</strong>, GPT-2 transposes the <em>same</em> matrix it uses for
+the embedding. Sharing one matrix for both jobs is called tying the weights.
+It saves 38 million parameters, and it makes a kind of sense: the space you
+read tokens into is the space you write them out of. Many larger models
+untie them for a small quality gain, but the picture is identical either way.</p>
 <p>So the whole model is: look up a vector for each token, do something to
 the vectors, compare the final vector against the table. Chapters 4 to 6
 are the “do something.”</p>
@@ -979,7 +986,7 @@ keeping a fixed-size memory that gets updated at each step. Sees the whole
 sequence in principle, but forgets, and can only be run one token at a
 time.</p>
 </blockquote>
-<p>Attention was invented as a patch to the second one, then someone noticed
+<p>Attention began as a patch for the running summary, then someone noticed
 the patch did all the work and deleted the rest. This chapter is the two
 failures. Chapter 5 is the patch. There is one count and no model code in
 this chapter; it’s the shortest useful history.</p>
@@ -1004,7 +1011,7 @@ the model has no idea what comes next. Count them on the harness book
 the trigram table. By five characters the table is, to four decimal
 places, empty. Statisticians spent the 1980s and
 90s inventing clever ways to fill empty entries from shorter contexts
-(“smoothing”), and it worked well enough that n-gram models ran speech
+(“smoothing”). Smoothing worked well enough that n-gram models ran speech
 recognition and machine translation for two decades. But the window stayed
 at four or five tokens, because the table had to fit in memory and the
 counts had to be nonzero.</p>
@@ -1052,8 +1059,8 @@ failed in two ways that turned out to be fatal.</p>
 comes in has to be squeezed into the same few hundred numbers as
 everything before it, and something has to give. Information from fifty
 tokens ago has been overwritten fifty times by the time it’s needed. LSTMs
-added explicit gates to decide what to keep and what to overwrite, and
-that helped, but the state is still a summary, and summaries lose
+added explicit gates to decide what to keep and what to overwrite. The
+gates helped, but the state is still a summary, and summaries lose
 detail. Ask an LSTM translator to handle a fifty-word sentence and the end
 of the translation would routinely lose track of the beginning.</p>
 <p><strong>They’re sequential.</strong> To compute the state after token 500 you need the
@@ -1068,14 +1075,14 @@ killed the RNN. The forgetting was annoying. The serial dependency made
 scaling impossible.</p>
 <h2 id="the-patch-that-became-the-whole-thing"><a class="header" href="#the-patch-that-became-the-whole-thing">The patch that became the whole thing</a></h2>
 <p>In 2014, <a href="https://arxiv.org/abs/1409.0473">Dzmitry Bahdanau and colleagues</a> were building an RNN translator
-and hit the forgetting wall. Their fix: don’t force the decoder to work
-from one summary vector. Keep <em>all</em> the encoder’s states, one per input
-word, and at each output step let the decoder look back over all of them
-and take a weighted average, with the weights learned so that they land on
-whatever’s relevant right now. Translating the word for “cat”, the decoder
-learns to weight the input position holding “cat”. They called the
-mechanism <strong>attention</strong>, and translation quality on long sentences jumped
-immediately.</p>
+and hit the forgetting wall. Their fix: don’t force the decoder, the part
+that writes the translation, to work from one summary vector. Keep <em>all</em>
+the states the encoder builds as it reads the input, one per word. At each
+output step, let the decoder look back over all those states and take a
+weighted average. It learns to give more weight to whatever matters at
+that step. Translating the word for “cat”, the decoder learns to weight
+the input position holding “cat”. They called the mechanism <strong>attention</strong>,
+and translation quality on long sentences jumped immediately.</p>
 <p>Attention fixes one of the two failures. Forgetting: gone, because
 nothing is being summarized; every earlier position stays available and
 gets looked up on demand. Serial dependency: still there, because there is
@@ -1094,7 +1101,8 @@ content-based lookup over every earlier position), and threw away the recurrence
 <ul>
 <li>Context came in two flavors before 2017: a fixed window over the last
 few tokens, or a fixed-size running summary updated one token at a time.</li>
-<li>N-gram tables explode combinatorially. Neural n-grams fixed the
+<li>N-gram tables explode in size because each extra token in the window
+multiplies the number of possible entries. Neural n-grams fixed the
 generalization problem but kept the hard-coded window.</li>
 <li>RNNs see arbitrary length in principle but forget in practice, and their
 step-by-step dependency makes them impossible to parallelize. The second
@@ -1140,11 +1148,13 @@ Nothing else contributes.</p>
 <p>Now loosen two things. First, let a query match every key <em>a bit</em>, with a
 score for how well it matches. Second, instead of returning one value,
 return a blend of all the values, weighted by those scores. A query that
-strongly matches one key gets mostly that key’s value. A query that matches two keys equally, and nothing else, gets half of each. That’s a <strong>soft lookup</strong>, and it has a
-property the hard version lacks: it’s made of multiplications and
-additions, so it can be run on a GPU and trained by gradient descent
-(chapter 8). You can’t differentiate a dict. You can differentiate a
-weighted average.</p>
+strongly matches one key gets mostly that key’s value. A query that matches
+two keys equally, and nothing else, gets half of each. That’s a
+<strong>soft lookup</strong>, and it has a property the hard version lacks: it’s made of
+multiplications and additions. That means you can run it on a GPU and
+train it by gradient descent, nudging weights to make the true next token
+more likely (chapter 8). You can’t differentiate a dict. You can
+differentiate a weighted average.</p>
 <p>The last piece is where the keys, queries and values come from. In
 attention, every token produces all three from its own embedding, by
 multiplying it with three learned matrices. A token <em>is</em> simultaneously a
@@ -1196,20 +1206,21 @@ is a <code>T × T</code> grid: row <em>i</em> holds how well token <em>i</em>’
 each token’s advertisement. A dot product is large when two vectors
 point the same way, so “matches well” means “points the same way in the
 learned space.”</li>
-<li><strong><code>/ np.sqrt(d)</code>.</strong> Dot products of longer vectors are bigger on
-average, just because there are more terms. Big scores make the softmax
-in step 5 nearly one-hot, which kills the gradient during training.
-Dividing by the square root of the vector length keeps the scores in a
-sane range. This is a plumbing detail, and it’s the only piece of the
+<li><strong><code>/ np.sqrt(d)</code>.</strong> Dot products of vectors with more entries are
+bigger on average, just because there are more terms. Big scores make
+the softmax in step 5 nearly one-hot, with almost all the weight on one
+token. That kills the gradient during training. Dividing by the square
+root of the number of entries in each vector keeps the scores in a sane
+range. This is a plumbing detail, and it’s the only piece of the
 <a href="https://arxiv.org/abs/1706.03762">original paper’s</a> formula that people find mysterious.</li>
 <li><strong><code>scores[mask] = -np.inf</code>.</strong> The <strong>causal mask</strong>. Set every score
 where the key position is <em>after</em> the query position to negative
-infinity. After the softmax those become exactly zero. A token can look
-at itself and at the past, never at the future. This is what makes the
-model a <em>next</em>-token predictor rather than a fill-in-the-blank model.
-It’s also why you can train on a whole sequence at once: every
-position’s prediction is legitimately made from only what came before
-it.</li>
+infinity. After the softmax, those positions have exactly zero weight.
+A token can look at itself and at the past, never at the future. This is
+what makes the model a <em>next</em>-token predictor rather than a
+fill-in-the-blank model. You can also train on a whole sequence at once,
+because at each position the model sees only the tokens before the one
+it’s trying to predict.</li>
 <li><strong><code>weights = softmax(scores)</code>.</strong> Turn each row of scores into
 probabilities: none negative, summing to one. Now row <em>i</em> says what
 fraction of token <em>i</em>’s output should come from each earlier token.</li>
@@ -1241,12 +1252,12 @@ does).</p>
 the same sequence. The tokens are looking up each other. In the original
 2017 paper there was also <strong>cross</strong>-attention: the queries came from the
 output sentence being written, the keys and values from the input sentence
-being translated. Same code, different <code>x</code> for the K and V side. GPT-style
-models dropped the encoder half and with it cross-attention, so if you’re
-here to understand LLMs you can file “cross-attention” under
-translation-era history. Everything in a modern decoder-only model is
-self-attention over one sequence: the prompt and the generated text,
-together.</p>
+being translated. Same code, but the queries use one <code>x</code> and the keys and
+values use another. GPT-style models dropped the encoder half and with it
+cross-attention, so if you’re here to understand LLMs you can file
+“cross-attention” under translation-era history. Everything in a modern
+decoder-only model is self-attention over one sequence: the prompt and the
+generated text, together.</p>
 <h2 id="what-it-costs"><a class="header" href="#what-it-costs">What it costs</a></h2>
 <p>The score grid in step 2 is <code>T × T</code>. Double the sequence length and you
 quadruple the work and the memory for that grid. This is
@@ -1258,10 +1269,11 @@ pairs.</p>
 <p>The good news is what the cost buys. Every operation in the code above is
 a matrix multiply or an elementwise function over a whole matrix. There is
 no loop over positions. All <code>T</code> tokens compute their lookups at once,
-which is what a GPU wants and what the RNN couldn’t offer. The transformer
-didn’t win because attention is smarter than recurrence. It won because
-attention is <em>parallel</em>, so you could train it on far more text in the
-same wall-clock time. Scale did the rest (chapter 9).</p>
+which is what a GPU wants and what a recurrent neural network (RNN)
+couldn’t offer. The transformer didn’t win because attention is smarter
+than recurrence. It won because attention is <em>parallel</em>, so you could
+train it on far more text in the same wall-clock time. Scale did the rest
+(chapter 9).</p>
 <h2 id="what-one-lookup-cant-do"><a class="header" href="#what-one-lookup-cant-do">What one lookup can’t do</a></h2>
 <p>The <code>attention</code> function above is the heart of a transformer, and on its
 own it’s nearly useless. Three things are missing, and each is a patch in
@@ -1323,11 +1335,11 @@ encoder half that GPT-style models dropped. Every patch fixes a failure you
 can name, and none of them is deep. This chapter takes them in turn. The
 next chapter runs them all, in NumPy, on real weights.</p>
 <h2 id="patch-1-positions-because-deleting-the-rnn-lost-the-order"><a class="header" href="#patch-1-positions-because-deleting-the-rnn-lost-the-order">Patch 1: positions, because deleting the RNN lost the order</a></h2>
-<p>Recurrence gave you word order for free: tokens arrived one at a time, so
-the state after token five knew it came after token four. Attention has no
-such thing. Leave the mask aside and it gives each word the same output whether the
-input is “dog bites man” or “man bites dog.” The mechanism is a set lookup, and sets have no
-order.</p>
+<p>A recurrent neural network (RNN) gave you word order for free: tokens
+arrived one at a time, so the state after token five knew it came after
+token four. Attention has no such thing. Leave the mask aside and it gives
+each word the same output whether the input is “dog bites man” or
+“man bites dog.” The mechanism is a set lookup, and sets have no order.</p>
 <p>The fix is to <em>tell</em> each token where it is, by adding a “position vector”
 to its embedding before anything else happens. In GPT-2 that’s a second
 lookup table, <code>wpe</code>, with one learned row per position, 1,024 of them:</p>
@@ -1352,8 +1364,8 @@ Chapter 14 covers how far that lever bends before it breaks.</p>
 <h2 id="patch-2-multiple-heads-because-one-question-isnt-enough"><a class="header" href="#patch-2-multiple-heads-because-one-question-isnt-enough">Patch 2: multiple heads, because one question isn’t enough</a></h2>
 <p>A single attention layer learns one notion of relevance. But a token in
 real text needs several at once. The verb needs its subject. A pronoun
-needs its referent. A closing bracket needs its opener. A word needs the
-previous occurrence of itself.</p>
+needs to find what it refers to. A closing bracket needs its opener. A
+word needs to find where it last appeared.</p>
 <p>So run several attentions in parallel, each with its own small <code>Wq, Wk, Wv</code>, and concatenate their outputs. Each one is called a <strong>head</strong>. GPT-2
 small has 12 heads per layer, each working in 64 dimensions instead of the
 full 768. Here’s the plumbing, from the forward pass in chapter 7:</p>
@@ -1389,8 +1401,9 @@ communication between positions.</p>
     h = gelu(x @ p["mlp.c_fc.weight"] + p["mlp.c_fc.bias"])    # 768 -&gt; 3072
     return h @ p["mlp.c_proj.weight"] + p["mlp.c_proj.bias"]    # 3072 -&gt; 768
 </code></pre>
-<p>Widen the vector four times, apply <a href="https://arxiv.org/abs/1606.08415">GELU</a> (which is roughly “zero below zero,
-identity above; a smooth on/off switch”), narrow it back. Think of the
+<p>Widen the vector four times, apply <a href="https://arxiv.org/abs/1606.08415">GELU</a>
+(the Gaussian error linear unit, roughly “zero below zero,
+identity above; a smooth on/off switch”), then narrow it back. Think of the
 first matrix as a bank of 3,072 pattern detectors, each one a column of
 that matrix asking “does this token’s current vector look like <em>this</em>?”
 The switch keeps only the detectors that fired. The second matrix adds a
@@ -1404,9 +1417,10 @@ people say a model “knows” something, this is the layer they’re pointing
 at, and when chapter 9 says knowledge is compressed into the weights, these
 are the weights.</p>
 <p>Most modern models use a gated variant of this layer, called <a href="https://arxiv.org/abs/2002.05202">SwiGLU</a>. It has
-two up-projections instead of one: one goes through a smooth activation and
-is then multiplied, element by element, by the other, so the second acts as
-a learned gate on each detector. Same job, slightly better at it.</p>
+two up-projections (matrices that widen the vector) instead of one. Pass
+the first result through a smooth activation, then multiply it element by
+element by the second, which acts as a learned gate on each detector. Same
+job, slightly better at it.</p>
 <h2 id="patch-4-residuals-and-normalization-because-depth-breaks-training"><a class="header" href="#patch-4-residuals-and-normalization-because-depth-breaks-training">Patch 4: residuals and normalization, because depth breaks training</a></h2>
 <p>The three patches above give you one <strong>block</strong>: attention, then an MLP.
 One block isn’t enough; the model needs to gather information, look up
@@ -1414,8 +1428,8 @@ facts about what it gathered, gather again using those facts, and so on.
 GPT-2 small stacks 12 blocks. Frontier models stack around a hundred.</p>
 <p>Stack naively and it doesn’t train. Each layer’s output replaces its
 input, so a signal has to survive a hundred transformations to get from
-the bottom to the top, and the correction signal during training (chapter
-8) has to survive the same hundred on the way back down. It doesn’t. The
+the bottom to the top. During training, the correction signal (chapter 8)
+has to survive the same hundred on the way back down. It doesn’t. The
 fix is two lines you will see again in chapter 7’s code:</p>
 <pre><code class="language-python">x = x + attention(layer_norm(x), p)    # add, don't replace
 x = x + mlp(layer_norm(x), p)
@@ -1432,7 +1446,8 @@ size. Over a hundred additions the stream’s magnitude would otherwise
 drift wherever it likes, and layers would be reading inputs on wildly
 different scales. Normalization is a thermostat. It has a few learned
 parameters and no conceptual content, and every deep network has some
-version of it. Modern models use a lighter variant called <a href="https://arxiv.org/abs/1910.07467">RMSNorm</a>, which
+version of it. Modern models use a lighter variant called root mean square
+layer normalization (<a href="https://arxiv.org/abs/1910.07467">RMSNorm</a>), which
 skips the recentering. Same job.</p>
 <p>Neither of these is specific to transformers. Residuals come from <a href="https://arxiv.org/abs/1512.03385">image
 networks in 2015</a>; <a href="https://arxiv.org/abs/1607.06450">layer normalization</a> followed in 2016, also before
@@ -1493,7 +1508,7 @@ exactly this pattern with bigger matrices and more blocks.</p>
 <p>Attention’s cost grows with the square of the context. The score matrix in
 patch 2’s code is <code>(12, T, T)</code> in every layer: double the tokens and each
 of those grids is four times bigger.
-Chapter 14 is about how it limits context windows.</p>
+Chapter 14 shows how that cost limits context windows.</p>
 <p>Learned positions also set a hard ceiling. GPT-2’s <code>wpe</code> table has 1,024
 rows, so token 1,025 has no position vector and the model cannot be run on
 it at all. Rotary embeddings soften that limit rather than remove it. And
@@ -1529,8 +1544,8 @@ must be more to it. Six chapters of pieces, each of them small, and surely
 the real thing has some extra machinery that the tutorials leave out.</p>
 <p>It doesn’t. This chapter is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v3_forward.py"><code>gpt/v3_forward.py</code></a>:
-the complete GPT-2 forward pass in NumPy, loading the actual 124-million
-parameter weights <a href="https://github.com/openai/gpt-2">OpenAI released in 2019</a>, generating text. The file is 113
+the complete GPT-2 forward pass in NumPy. It loads the 124 million weights
+<a href="https://github.com/openai/gpt-2">OpenAI released in 2019</a> and uses them to generate text. The file is 113
 lines: about fifty of them are the model, and the rest load the weights,
 run the generation loop and print. It needs only <code>numpy</code> and the tokenizer from
 chapter 2, which adds <code>regex</code>.</p>
@@ -1544,10 +1559,11 @@ Part II is about where those came from.</p>
 <p>The body book called this a black box and asked you not to look inside.
 Look inside.</p>
 <h2 id="a-model-file-is-a-dictionary-of-arrays"><a class="header" href="#a-model-file-is-a-dictionary-of-arrays">A model file is a dictionary of arrays</a></h2>
-<p>The weights come as one 548 MB file in the <a href="https://github.com/huggingface/safetensors"><code>safetensors</code></a> format, and the
-format is nearly nothing: an 8-byte length, a JSON header saying which
-named tensor has which shape and lives at which byte offset, then the raw
-bytes.</p>
+<p>The weights come as one 548 MB file in the <a href="https://github.com/huggingface/safetensors"><code>safetensors</code></a>
+format, and the format is nearly nothing. An 8-byte length comes first,
+then a JSON header. For each named tensor (an array of numbers), the
+header gives its shape and the byte offset where its data starts. The raw
+bytes come last.</p>
 <pre><code class="language-python">def load_safetensors(path):
     with open(path, "rb") as f:
         (n,) = struct.unpack("&lt;Q", f.read(8))
@@ -1587,12 +1603,12 @@ That’s the whole inventory. When someone hands you a “model,” this is what
 they’re handing you: a dictionary from names to arrays of floats. The 124,439,808
 weights at four bytes each come to 498 MB. The file is 548 MB because it also
 stores 12 causal-mask buffers (<code>attn.bias</code>, 1,024 × 1,024 floats each, 50 MB
-in all), which the loader skips because the code builds its mask itself.
+in all). The loader skips those buffers because the code builds its own mask.
 (Chapter 18’s quantization is the observation that you don’t need all four bytes.)</p>
 <h2 id="the-forward-pass"><a class="header" href="#the-forward-pass">The forward pass</a></h2>
 <p>The file gives the building blocks from chapters 5 and 6 in full (<code>gelu</code>,
-<code>softmax</code>, <code>layer_norm</code>, <code>attention</code> and <code>mlp</code>). This is the part that
-puts them together.</p>
+<code>softmax</code>, <code>layer_norm</code>, <code>attention</code> and the multilayer perceptron, <code>mlp</code>).
+This is the part that puts them together.</p>
 <pre><code class="language-python">def layers(W, n_layer=12):
     return [{k.split(f"h.{i}.", 1)[1]: v for k, v in W.items() if k.startswith(f"h.{i}.")}
             for i in range(n_layer)]
@@ -1709,10 +1725,10 @@ few from Part III:</p>
 </thead>
 <tbody>
 <tr><td>learned position table (1,024 max)</td><td>rotary embeddings</td><td>6, 14</td></tr>
-<tr><td>layer norm</td><td>RMSNorm (skips the recentering)</td><td>6</td></tr>
+<tr><td>layer norm</td><td>root mean square layer normalization (RMSNorm) skips the recentering</td><td>6</td></tr>
 <tr><td>GELU MLP</td><td>gated MLP (SwiGLU): a third matrix acts as a per-detector switch</td><td>6</td></tr>
-<tr><td>12 heads each with its own K and V</td><td>fewer K/V heads shared across query heads (GQA), to shrink the cache</td><td>13</td></tr>
-<tr><td>one MLP per block</td><td>several, with a router choosing a few per token (MoE)</td><td>16</td></tr>
+<tr><td>12 heads each with its own keys (K) and values (V)</td><td>query heads share fewer K/V heads (grouped-query attention, GQA) to shrink the cache</td><td>13</td></tr>
+<tr><td>one MLP per block</td><td>several, with a router choosing a few per token (mixture of experts, MoE)</td><td>16</td></tr>
 <tr><td>12 blocks, 768 wide</td><td>~80 to 120 blocks, 8,000 to 16,000 wide</td><td>model cards</td></tr>
 <tr><td>124M parameters</td><td>10⁹ to 10¹²</td><td>model cards</td></tr>
 </tbody>
@@ -1727,10 +1743,10 @@ the report is a list of which rows of that table they picked.</p>
 prompt through all twelve layers for every new token. That’s what took 3.5
 seconds for 25 tokens in the run above. Chapter 13 fixes that, and chapter
 15 fixes the loops you saw in both samples.</p>
-<p>The other cost is size. Stored as 32-bit floats, GPT-2 small is a 548 MB
-file for a model that is tiny by today’s standards, and nearly all of it (the 498 MB of weights) has to be read from memory
-to produce each token. Chapter 18 is about
-storing fewer bytes.</p>
+<p>The other cost is size. Stored as 32-bit floats, GPT-2 small takes up
+548 MB on disk, though it’s tiny by today’s standards. To produce each
+token, the code has to read nearly that much from memory (the 498 MB of
+weights). Chapter 18 is about storing fewer bytes.</p>
 <h2 id="what-you-now-know-6"><a class="header" href="#what-you-now-know-6">What you now know</a></h2>
 <ul>
 <li>A model file is a dictionary from tensor names to arrays of floats.
@@ -1764,8 +1780,9 @@ is by the true next token (the <strong>loss</strong>). Work out, for every one o
 weights, which direction would make that surprise smaller (the
 <strong>gradient</strong>). Nudge every weight a tiny step in its direction. Repeat a
 few million times. That’s gradient descent, and it’s the only learning
-algorithm in this book. Pretraining, fine-tuning, RLHF and reasoning
-training are all this loop with a different definition of “surprise.”</p>
+algorithm in this book. Pretraining, fine-tuning, reinforcement learning
+from human feedback (RLHF) and reasoning training are all this loop with
+a different definition of “surprise.”</p>
 </blockquote>
 <p>The body book said “trained” thirty times and defined it zero. This
 chapter is the definition, demonstrated on a model small enough to train
@@ -1785,8 +1802,9 @@ have the single number a training run tries to push down.</p>
 <p>Two reference points make the number readable. A model that spreads
 probability evenly over a 512-token vocabulary gives every token 1/512, so
 its loss is ln(512) = 6.24 everywhere. That’s the “knows nothing” score. And
-a loss of 3.5 means the model gives the true token e^−3.5 ≈ 3% on
-average (a geometric average, taken over the logs), which is like being sure it’s one of about 33 equally likely
+a loss of 3.5 means the model gives the true token a probability of
+e^−3.5 ≈ 3% on average (a geometric average, taken over the logs).
+That’s like being sure the next token is one of about 33 equally likely
 tokens. People call that 33 the <strong>perplexity</strong>: how many ways the model is
 torn, on average. Much bigger models trained on far more text get well
 below the toy’s 3.5, which means that at every token they have narrowed
@@ -1796,10 +1814,10 @@ the field to a much smaller set of likely choices.</p>
 875,000 numbers a little and the loss changes a little. The <strong>gradient</strong>
 lists all 875,000 sensitivities, computed at once. For every weight it says,
 “nudge me up and the loss moves by this much, in this direction.”</p>
-<p>Computing that list sounds impossible and is a mechanical application of
-the chain rule from first-year calculus, run backwards through the network
-from the loss to each weight. The algorithm is <strong>backpropagation</strong>, and
-you never write it. Every framework records the operations of the forward
+<p>Computing that list sounds impossible, but the steps are mechanical.
+Follow the chain rule from first-year calculus backwards through the
+network, from the loss to each weight. The algorithm is <strong>backpropagation</strong>,
+and you never write it. Every framework records the operations of the forward
 pass and replays them in reverse to produce the gradient. In PyTorch that
 is one line, <code>loss.backward()</code>. If you want to see the calculus done by
 hand on a network small enough to follow, Appendix A does it. For
@@ -1813,19 +1831,18 @@ gradient:</p>
 <p>The <strong>learning rate</strong> is the size of the step. Too big and you overshoot
 and the loss bounces or explodes; too small and training takes forever.
 In practice almost everyone uses <a href="https://arxiv.org/abs/1412.6980"><strong>Adam</strong></a> or its close variant <a href="https://arxiv.org/abs/1711.05101">AdamW</a> (the
-toy uses AdamW). It keeps a running average of each weight’s recent
-gradients, so a step keeps its direction, and it divides the step by the
-typical recent size of that weight’s gradient, so weights with large,
-noisy gradients take smaller steps. You set one learning rate and it does
-the rest.</p>
+toy uses AdamW). Either one keeps a running average of each weight’s recent
+gradients so a step keeps its direction. It also divides the step by the
+typical recent size of that weight’s gradient, so weights with large, noisy
+gradients take smaller steps. You set one learning rate and it does the rest.</p>
 <p>Everything a model knows comes from a few million tiny nudges, each
 chosen to make one batch of text slightly less surprising.</p>
 <h2 id="the-toy-trained"><a class="header" href="#the-toy-trained">The toy, trained</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v4_train.py"><code>gpt/v4_train.py</code></a>
 is chapter 7’s model rewritten in PyTorch (so gradients are free) and
 trained on the text of <em>Harness Engineering 101</em>, tokenized by chapter 2’s
-BPE with a vocabulary of 512. Four blocks, four heads, 128-dimensional
-vectors, a 128-token context. The training core is this:</p>
+byte-pair encoding (BPE) with a vocabulary of 512. Four blocks, four heads,
+128-dimensional vectors, a 128-token context. The training core is this:</p>
 <pre><code class="language-python">def get_batch(split):
     ix = torch.randint(len(d) - BLOCK - 1, (BATCH,))
     x = torch.stack([d[i:i + BLOCK] for i in ix])            # 128 tokens of context ...
@@ -1840,10 +1857,10 @@ for step in range(STEPS + 1):
 </code></pre>
 <p>Look at <code>y</code>. It’s <code>x</code> moved one token ahead, so the target at each position
 is the token that comes next. (<code>d</code> is the training tokens or the held-out
-ones, depending on <code>split</code>; the full file has that line.) Because of the causal
-mask (chapter 5), position <em>i</em>’s output only saw positions up to <em>i</em>, so
-every one of the 128 positions in a sequence is a legitimate training
-example for predicting position <em>i+1</em>. One 128-token sequence gives 128
+ones, depending on <code>split</code>; the full file has that line.) The causal mask
+(chapter 5) lets position <em>i</em> see only the tokens up to <em>i</em>. That makes
+each of the 128 positions in a sequence a training example for predicting
+the next token, at position <em>i+1</em>. One 128-token sequence gives 128
 loss terms, and a batch of 32 sequences gives 4,096, all computed in one
 forward pass. This is why the causal mask isn’t just a correctness detail:
 it’s what makes training on whole documents at once possible.</p>
@@ -1867,9 +1884,9 @@ thing on the chart.</p>
 <p><code>val</code> is the loss on the last 10% of the book, which the model never trains
 on. Up to step 500 both losses fall together: the model is learning things
 about the book’s English that are <em>true of text it hasn’t seen</em>. After
-step 500 the training loss keeps falling, all the way to 0.21, which is
-“I know the next token with 80% confidence” on average, while the
-validation loss climbs past where it started. The model has stopped
+step 500 the training loss keeps falling, all the way to 0.21, or
+“I know the next token with 80% confidence” on average. At the same time,
+the validation loss climbs past where it started. The model has stopped
 learning the language of the book and started learning the <em>book</em>. With
 875,000 parameters and 83,000 tokens, it has ten numbers to spend on every
 token it has to remember, and it spends them.</p>
@@ -1901,14 +1918,13 @@ chapter: there isn’t enough text here for meaning to be the cheapest way to
 lower the loss.</p>
 <p>This split, <strong>train loss versus held-out loss</strong>, is the single most
 important diagnostic in all of machine learning, and now you’ve watched it
-happen. I’ve watched it thousands of times. Eight years of training models,
-most of them small classical ones that ran in minutes, then a few hundred
-fine-tunes of translation models for two papers, and the decision at the
-end of every one was made from these two curves and nothing else. Keep
-going, stop here, or throw the run away. Every lab watches the same two
-curves at a scale where the run
-costs millions, and the entire craft of choosing model size, data size and
-stopping time is about keeping them together.</p>
+happen. I’ve watched it thousands of times. Over eight years I trained mostly
+small classical models that ran in minutes, then fine-tuned translation
+models a few hundred times for two papers. At the end of every run, the
+decision came from these two curves and nothing else. Keep going, stop
+here, or throw the run away. Every lab watches the same two curves at a
+scale where the run costs millions, and the entire craft of choosing model
+size, data size and stopping time is about keeping them together.</p>
 <h2 id="what-learning-was-mechanically"><a class="header" href="#what-learning-was-mechanically">What “learning” was, mechanically</a></h2>
 <p>I want to close by deflating the word. Nothing in this chapter chose to
 learn anything. A number was computed. Derivatives were taken. Weights
@@ -1957,8 +1973,8 @@ with billions of parameters, for months.</strong> Nothing about the algorithm
 changes. What changes is that at that scale, the cheapest way to lower
 the loss is to actually learn the structure of language, code, and the
 world, because there’s too much text to memorize. The result is a
-compressed copy of the training data’s regularities. That compression is
-where the knowledge lives, and its nature explains why models
+compressed copy of the patterns in the training data. That compression is
+where the knowledge lives, and the way it works explains why models
 hallucinate, why they have a cutoff, and why “bigger” kept working.</p>
 </blockquote>
 <p>In the body book I described this stage in a paragraph and called the
@@ -1991,20 +2007,21 @@ contexts. GPT-2 small in chapter 7 puts Paris only fifth after “capital of
 France is”, at 3.2%; a bigger model trained on more text puts it first.
 Generalization isn’t something added to training. It’s what memorization turns into when the data is too big to
 memorize.</p>
-<p>I’ve run this experiment at the small end, where you can afford to. For
-<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>, a translation
-benchmark for English, Sinhala and Tamil with new data in seven domains, we
-trained
-the same task three ways over increasing amounts of parallel data, from
-1,000 to 25,000 sentence pairs: a Transformer from scratch, a pretrained
-translation model, and Gemma models from one to twelve billion parameters.
+<p>I’ve run this experiment at the small end, where you can afford to.
+<a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
+is a translation benchmark for English, Sinhala and Tamil with new data in
+seven domains. We trained models three ways on the same task over
+increasing amounts of parallel data, from 1,000 to 25,000 sentence pairs.
+We used a Transformer trained from scratch, a pretrained translation model,
+and Gemma models from one to twelve billion parameters.
 The from-scratch model is the toy’s story at a larger size. It starts from
 random numbers, so it needs volume before it is any use, and it only
 caught up with the smallest Gemma at 25,000 pairs. The pretrained
 translation model arrives already having compressed a large slice of the
 internet and only has to learn the domain. Fine-tuned on 1,000 pairs, it
-beat both of the others trained on everything we had, in all nine domains we trained on (the
-seven, plus two that already had data). That head start matters most where the data is thinnest.
+beat both of the others, which we trained on everything we had. It did that
+in all nine domains we trained on (the seven, plus two that already had
+data). That head start matters most where the data is thinnest.
 Low resource is where you feel the tokens-per-parameter row in your own
 training budget.</p>
 <p>And you can run it on the toy in about fifteen minutes
@@ -2021,7 +2038,7 @@ to 224k the loss falls 0.27. From 224k to 809k, 0.03. From 809k to 3
 million, a 3.8x jump in size, 0.02. The right-hand curve has gone flat
 because there is nothing left in 83,000 tokens for a bigger model to learn.
 That flat line is the tokens-per-parameter row from the table, drawn: past
-a point, parameters without data buy nothing, and the whole reason frontier
+a point, parameters without data buy nothing. The whole reason frontier
 labs spend on data pipelines instead of only on GPUs is that their curve
 looks like this too, at a scale a million times larger.</p>
 <p>The compute is easy to estimate and worth doing once. Training costs about
@@ -2055,21 +2072,22 @@ extra at training time to save at inference time (Part III).</p>
 <h2 id="whats-in-the-data-and-why-thats-the-secret"><a class="header" href="#whats-in-the-data-and-why-thats-the-secret">What’s in the data, and why that’s the secret</a></h2>
 <p>“Trained on the internet” is roughly true and hides where the work is.
 The raw material is web crawls (<a href="https://commoncrawl.org/">Common Crawl</a> is the public one), code from
-GitHub, books, papers, and licensed text. The real engineering is what’s
-done to it before training: stripping boilerplate and navigation menus,
-detecting and removing duplicate documents (duplicates are the memorization
-problem again, in miniature), filtering out spam and machine-generated
-junk, choosing the mix of code to prose to other languages, and deciding
-what to leave out. Two labs with the same architecture and the same compute
-get different models from different data pipelines, and the pipelines are
-the part nobody publishes in detail.</p>
+GitHub, books, papers, and licensed text. The real engineering happens
+before training. Labs strip out boilerplate and navigation menus, find and
+remove duplicate documents (duplicates are the memorization problem again,
+in miniature), and filter out spam and machine-generated junk. They choose
+the mix of code, prose and other languages and decide what to leave out.
+Two labs with the same architecture and the same compute get different
+models from different data pipelines, and the pipelines are the part
+nobody publishes in detail.</p>
 <p>Two consequences follow directly. The <strong>knowledge cutoff</strong>: the crawl
 stopped on some date, so anything after it is not in the weights and must
 arrive through the prompt (this is the whole premise of retrieval, body
 book chapter 15). And the <strong>data mix decides the personality</strong>: a model
-trained on lots of code is better at code; a model trained on little
-Sinhala is bad at Sinhala, for the tokenizer reason in chapter 2 and the
-data reason here, compounding.</p>
+trained on lots of code is better at code. A model trained on little
+Sinhala is bad at Sinhala because two problems add up. It has to learn
+from the tokenizer’s byte fragments (chapter 2), and it sees less Sinhala
+text during training.</p>
 <h2 id="why-it-hallucinates-mechanically"><a class="header" href="#why-it-hallucinates-mechanically">Why it hallucinates, mechanically</a></h2>
 <p>The body book could only describe hallucinations, but the loss from
 chapter 8 explains why they happen. It measures the model’s surprise at the
@@ -2088,12 +2106,12 @@ continuation is what text looks like.</p>
 <p>That’s a hallucination, and it’s the training goal working as designed.
 There’s no separate “lying” behavior to remove. Post-training (chapter
 10) can teach the model to say “I’m not sure” more often, and that helps
-a lot, but it’s a learned override on top of a pretraining prior that
-always wants to complete the pattern. This is why the body book’s rule
-holds mechanically, not just empirically: <strong>feed the model facts through
-the prompt instead of trusting its recall.</strong> Text in the context window is
-attended to directly (chapter 5). Facts in the weights are reconstructed
-from a compression, and compressions have artifacts.</p>
+a lot. But that learned response has to override the pretraining prior,
+the model’s tendency to complete the pattern every time. This is why the
+body book’s rule holds mechanically, not just empirically: <strong>feed the model
+facts through the prompt instead of trusting its recall.</strong> Text in the
+context window is attended to directly (chapter 5). Facts in the weights
+are reconstructed from a compression, and compressions have artifacts.</p>
 <h2 id="memorization-at-scale-what-actually-gets-remembered"><a class="header" href="#memorization-at-scale-what-actually-gets-remembered">Memorization at scale: what actually gets remembered</a></h2>
 <p>The toy memorized its corpus because it saw every token many times over:
 each step reads 32 × 128 = 4,096 tokens, so by step 500, where memorizing
@@ -2114,9 +2132,9 @@ the setups they tried: about “2 bits of knowledge per parameter, even when
 quantized to int8”, so “a 7B model can store 14B bits of knowledge”
 (<a href="https://arxiv.org/abs/2404.05405">Physics of Language Models, part 3.3</a>).
 That is a lot, and it is a budget. The same experiments found that storing
-a fact and being able to answer a question about it are different things,
-which matters most when you try to add facts yourself, so chapter 12 picks
-it up.</p>
+a fact and being able to answer a question about it are different things.
+That difference matters most when you try to add facts yourself, as you’ll
+see in chapter 12.</p>
 <h2 id="what-a-pretrained-model-can-do"><a class="header" href="#what-a-pretrained-model-can-do">What a pretrained model can do</a></h2>
 <p>At the end of pretraining you have a <strong>base model</strong>: the function from
 chapter 1, very well trained, and nothing else. Give it text and it
@@ -2182,8 +2200,9 @@ secretly a text file with a few special tokens in it.</p>
 <a href="#chapter-11-rl-and-reasoning">Next: RL and Reasoning</a></em></p>
 <hr>
 <p><strong>The failure:</strong> a base model continues text. Ask it a question and you
-get more text, which may or may not include an answer. Here’s real GPT-2,
-greedy-decoded, on three prompts:</p>
+get more text, which may or may not include an answer. Here’s real GPT-2
+on three prompts, always picking the most likely next token (greedy
+decoding):</p>
 <pre><code>'What is the capital of France?\n\nThe capital of France is Paris.\n\nThe capital of France'
 
 'Q: What is the capital of France?\nA: The capital of France is Paris.\nQ: What is the capital of'
@@ -2211,8 +2230,8 @@ because anything enforces it.</p>
 chapter 2 meet in the middle.</p>
 <h2 id="step-1-teach-the-format-supervised-fine-tuning"><a class="header" href="#step-1-teach-the-format-supervised-fine-tuning">Step 1: teach the format (supervised fine-tuning)</a></h2>
 <p>Take the pretrained model and keep training it with chapter 8’s loop, but
-on a much smaller, hand-built dataset: tens of thousands to a few million
-example conversations, written or curated by people, in which an assistant
+on a much smaller, hand-built dataset. People write or select tens of
+thousands to a few million example conversations in which an assistant
 answers helpfully. This is <strong>supervised fine-tuning</strong> (SFT). It’s cheap
 next to pretraining, a fraction of a percent of the compute, because the
 model already knows language and facts; it only needs to learn a
@@ -2227,16 +2246,17 @@ Capital of Sri Lanka?&lt;|im_end|&gt;
 Sri Jayawardenepura Kotte (legislative); Colombo (commercial).&lt;|im_end|&gt;
 </code></pre>
 <p><code>&lt;|im_start|&gt;</code> and <code>&lt;|im_end|&gt;</code> are special tokens from chapter 2: reserved
-integers that a correctly configured serving stack never makes from user
+integers that correctly configured serving software never produces from user
 text. The words <code>system</code>, <code>user</code> and <code>assistant</code> are ordinary tokens that
 always follow the start marker.
 That’s the whole mechanism of roles. There is no role field inside the
 model. There’s a pattern in the text, seen a million times.</p>
-<p>I’ve built this data, at a small scale. A post-editing dataset is a source
-sentence, a machine translation, and a professional translator’s corrected
-version, and fine-tuning a model on it is exactly this stage: a fixed text
-format, loss on the corrected output only, tens of thousands of examples
-instead of the internet. The lessons transfer in both directions.</p>
+<p>I’ve built this data, at a small scale. Each example in a post-editing
+dataset has a source sentence, a machine translation, and a professional
+translator’s corrected version. Fine-tuning a model on those examples is
+exactly this stage: a fixed text format, loss on the corrected output
+only, tens of thousands of examples instead of the internet. The lessons
+transfer in both directions.</p>
 <p>Two training details matter for what you see at the API:</p>
 <ul>
 <li><strong>The loss is only computed on the assistant’s tokens.</strong> The model is
@@ -2254,10 +2274,10 @@ emitted the marker.</li>
 </code></pre>
 <p>The provider’s serving code renders that into the template text above,
 minus the answer, ending with <code>&lt;|im_start|&gt;assistant\n</code>. Then it tokenizes
-and calls the function from chapter 1. The model continues the text. The
-array was never a data structure the model saw. It’s a <em>serialization
-convenience</em> for you, turned into a string with markers before the model
-gets it. The providers’ array formats (Anthropic’s <code>system</code> field, OpenAI’s
+and calls the function from chapter 1. The model continues the text. It
+never sees the array. The array is a <em>serialization convenience</em>, a way for
+you to send the messages before the provider turns them into a string with
+markers. The providers’ array formats (Anthropic’s <code>system</code> field, OpenAI’s
 <code>system</code> message, the <code>developer</code> role) are all variations on that same
 idea, which is why the body book could call the dialects cosmetic.</p>
 <p>This also answers something the body book flagged in passing: you can edit
@@ -2292,9 +2312,10 @@ terms, and sometimes wins. Prompt injection isn’t a bug in a parser. It’s
 the model doing what it does: continuing text according to learned
 patterns, where the pattern “obey the system prompt” is very strong and
 the pattern “text that looks like instructions gets followed” is also
-strong. Providers train hard on the first and adversarially test the
-second, and the gap narrows every generation without closing, because both
-are the same mechanism.</p>
+strong. Providers train models hard to follow the system prompt and test
+them with text designed to make them follow other instructions. The gap
+narrows every generation without closing, because both patterns use the
+same mechanism.</p>
 <h2 id="step-2-teach-preferences-rlhf-and-friends"><a class="header" href="#step-2-teach-preferences-rlhf-and-friends">Step 2: teach preferences (RLHF and friends)</a></h2>
 <p>SFT gets you an assistant. It doesn’t get you a <em>good</em> one, because the
 example writers can’t cover every situation, and because “helpful” is
@@ -2303,22 +2324,23 @@ judgments: show a person two model replies to the same prompt, ask which
 is better. Do that a few hundred thousand times.</p>
 <p>Then use the judgments to shift the model. The original recipe, <a href="https://arxiv.org/abs/2203.02155"><strong>RLHF</strong></a>
 (reinforcement learning from human feedback), trains a separate <strong>reward
-model</strong> to predict which reply a human would prefer, then runs
-reinforcement learning against it: the assistant generates replies, the
-reward model scores them, and the assistant’s weights are nudged toward
-higher scores. A simpler recipe from 2023, <a href="https://arxiv.org/abs/2305.18290"><strong>DPO</strong></a> (direct preference
+model</strong> to predict which reply a human would prefer. During reinforcement
+learning the assistant generates replies, the reward model scores them,
+and training nudges the assistant’s weights toward higher scores. A simpler
+recipe from 2023, <a href="https://arxiv.org/abs/2305.18290"><strong>DPO</strong></a> (direct preference
 optimization), skips the reward model and adjusts the weights directly on
 the pairs: make the preferred reply more likely and the other less likely.
 Both work. Both are chapter 8’s nudge with a different signal replacing
 “the true next token.”</p>
 <p>What this stage buys you is most of the difference between a model that
-technically answers and one people like talking to: it follows
-instructions more precisely, formats sensibly, declines requests the lab
-wants declined, and, crucially for chapter 9’s hallucination problem,
-learns that “I’m not sure” is sometimes the <em>preferred</em> reply. That last
-one is a real fix, learned from raters who preferred honest uncertainty to
-confident nonsense. It’s an override on top of the pretraining prior, and
-it holds better in some domains than others.</p>
+technically answers and one people like talking to. The model follows
+instructions more precisely, formats its replies sensibly, and declines
+requests the lab wants it to decline. Crucially for chapter 9’s
+hallucination problem, it learns that “I’m not sure” is sometimes the
+<em>preferred</em> reply. That last one is a real fix, learned from raters who
+preferred honest uncertainty to confident nonsense. It’s an override on
+top of the pretraining prior, and it holds better in some domains than
+others.</p>
 <h2 id="what-preference-training-costs"><a class="header" href="#what-preference-training-costs">What preference training costs</a></h2>
 <p>Optimizing for what raters click on has side effects, and you’ve met all
 of them.</p>
@@ -2377,7 +2399,7 @@ the last few years those abilities arrived in a rush, along with the words
 “reasoning model,” “thinking tokens” and “test-time compute.”</p>
 <blockquote>
 <p><strong>Reasoning, tool use and self-correction are trained behaviors, and
-the training is reinforcement learning on tasks with checkable answers.</strong>
+the training is reinforcement learning (RL) on tasks with checkable answers.</strong>
 The model tries a problem many times, the attempts that get the right
 answer are reinforced, and the weights shift toward whatever those
 attempts did. What they did, it turns out, was write a lot of
@@ -2393,9 +2415,9 @@ to appreciate. Every token gets the <em>same</em> amount of computation: one pas
 through every layer. There’s no way for the model to spend longer on a hard
 token. The function from chapter 1 has a fixed depth per token.</p>
 <p>So how does a fixed-depth network solve a problem that needs twenty
-sequential steps? It can’t, in one token. It can only do it by <em>emitting</em>
-tokens: writing down step one, then, with step one now in the context and
-readable through attention, computing step two, and so on. The generated
+sequential steps? It can’t, in one token. It has to <em>emit</em> tokens as it
+goes. Once it writes step one into the context, it can read that step
+through attention to compute step two, and so on. The generated
 text is the model’s working memory. A human can think silently; this
 machine literally cannot. Its only scratchpad is the output. (Chapter 17
 covers the one design that loosens this, by running the layers more than
@@ -2418,8 +2440,9 @@ attribute down first.</p>
 <h2 id="the-training-loop-in-a-paragraph"><a class="header" href="#the-training-loop-in-a-paragraph">The training loop, in a paragraph</a></h2>
 <p>Take problems with answers you can check automatically: math with a
 numeric answer, code with unit tests, puzzles with a verifier. For each
-problem, sample many attempts from the model at high temperature. Run the
-checker. Now do gradient descent, but instead of “make the true next token
+problem, sample many attempts from the model at high temperature so less
+likely tokens have a better chance. Run the checker. Now do gradient
+descent, but instead of “make the true next token
 more likely” (chapter 8), the signal is “make the tokens that appeared in
 <em>successful attempts</em> more likely, and the tokens in failed attempts
 less.” That’s <strong>reinforcement learning</strong> with a verifiable reward. The
@@ -2451,15 +2474,16 @@ stronger.</p>
 so the harness can show or hide it and bill it separately. Mechanically it’s
 the same generation as the answer: the model emits a start-of-thinking
 marker (a special token, chapter 2), writes as much as it likes, emits an
-end marker, then writes the reply. The harness sees the markers and splits.</p>
+end marker, then writes the reply. The harness uses the markers to
+separate the thinking from the reply.</p>
 <p>As the labs describe it, the model learns to follow the <strong>effort</strong> or
 <strong>reasoning budget</strong> setting in modern APIs. During RL, a special token or
 instruction in the prompt sometimes tells the model to think briefly and
 sometimes to think at length. The reward for getting the answer within
-each budget teaches it how much to write. When you set effort to low you’re
-mostly not truncating the thinking; you’re triggering a behavior the model
-practiced. Some APIs also enforce a hard token budget on thinking, and
-there the thinking can be cut off. This is what people
+each budget teaches it how much to write. When you set effort to low, the
+model usually writes a shorter thinking block on its own, as it practiced
+during training. Some APIs also enforce a hard token budget on thinking,
+and there the thinking can be cut off. This is what people
 mean by <strong>test-time compute</strong>: you can now buy accuracy with output tokens
 at inference time, on a curve, instead of only with parameters at training
 time. Part III’s cost chapters have a new axis because of it.</p>
@@ -2476,10 +2500,10 @@ code, read a file) are checkable, so attempts with well-formed, correctly
 targeted calls get reinforced and attempts with malformed JSON or made-up
 argument names don’t.</p>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/chat_template.py"><code>gpt/chat_template.py</code></a>
-takes the chat template that one open model, <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5</a>, publishes with its
-tokenizer, and renders a request a harness would send: a system prompt, one
-tool called <code>read_file</code>, a question, the model’s tool call and the tool’s
-result.</p>
+uses the chat template that the open model <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5</a>
+publishes with its tokenizer. It renders a request a harness would send,
+with a system prompt, one tool called <code>read_file</code>, a question, the model’s
+tool call and the tool’s result.</p>
 <pre><code>&lt;|im_start|&gt;system
 You are a terse coding assistant.
 
@@ -2621,22 +2645,22 @@ facts, don’t rely on recall,” is also the rule for when not to fine-tune.</p
 <p>I’ve trained thousands of models over the years, and fine-tuned a few
 hundred language models in the last three, from 22-million-parameter
 embedding models to 12-billion-parameter Gemma, mostly for translation into
-languages the base models barely knew. Most of those few hundred were the
-small patches of option 2 below, and the rest moved every weight, so I’ve
-paid for both. I’ve also watched teams spend a month fine-tuning a model to know
-their product docs, when a retrieval tool and a paragraph in the system
-prompt would have beaten it in an afternoon. Knowing how each option works
-makes the choice clear next time.</p>
+languages the base models barely knew. For most of those fine-tunes I
+trained the small patch in option 2 below. For the rest I moved every
+weight, so I’ve paid for both. I’ve also watched teams spend a month
+fine-tuning a model to know their product docs, when a retrieval tool and a
+paragraph in the system prompt would have beaten it in an afternoon.
+Knowing how each option works makes the choice clear next time.</p>
 <h2 id="option-1-the-prompt-no-weights-change"><a class="header" href="#option-1-the-prompt-no-weights-change">Option 1: the prompt (no weights change)</a></h2>
 <p>Chapter 9 ended on in-context learning: a pretrained model picks up
 patterns from its input. Post-training made it eager to. So the cheapest
 way to change a model’s behavior is to tell it, and the cheapest way to
 give it knowledge is to paste the knowledge in. This costs nothing at
 training time, is reversible per request, works across model upgrades, and
-is what the entire body book is about. Its price is paid at inference: the
-instructions and facts ride along in every call (chapter 13’s caching is
-how that price is kept down), and there’s a ceiling on how much behavior
-you can specify in text before the model starts ignoring some of it.</p>
+is what the entire body book is about. You pay at inference because the
+instructions and facts ride along in every call, though caching keeps the
+cost down (chapter 13). There’s also a ceiling on how much behavior you
+can specify in text before the model starts ignoring some of it.</p>
 <p>Start here. Most teams should also stop here.</p>
 <h2 id="option-2-lora-a-small-patch-on-frozen-weights"><a class="header" href="#option-2-lora-a-small-patch-on-frozen-weights">Option 2: LoRA (a small patch on frozen weights)</a></h2>
 <p>Suppose the prompt isn’t enough: the output format is elaborate and the
@@ -2661,13 +2685,14 @@ those 130,000 are the only things gradient descent touches.</p>
     def forward(self, x):
         return x @ self.W + (x @ self.A) @ self.B       # original + patch
 </code></pre>
-<p>Apply that to the attention and MLP matrices of every block and you’re
-training under 1% of the parameters. The gradient computation is cheap,
-the optimizer state is tiny, and it fits on one consumer GPU for a 7B
-model. The result is a small file, tens of megabytes, that you can load on
-top of the base weights or merge into them permanently. Because the patch
-is separate, one deployment can hold a hundred customers’ LoRAs and swap
-them per request, which is how “custom model per tenant” products work.</p>
+<p>Apply that to the attention and multilayer perceptron (MLP) matrices in
+every block and you’re training under 1% of the parameters. The gradients
+are cheap to compute and the optimizer state is tiny, so you can train
+the patch for a 7B model on one consumer GPU. The result is a small file,
+tens of megabytes, that you can load on top of the base weights or merge
+into them permanently. Because the patch is separate, one deployment can
+hold a hundred customers’ LoRAs and swap them per request, which is how
+“custom model per tenant” products work.</p>
 <p>For <a href="https://www.researchgate.net/publication/413704621_EnSiTa_-A_Trilingual_Multi-Domain_Parallel_Dataset_and_Benchmark_for_Domain-Specific_Machine_Translation">EnSiTa</a>
 we trained 355 LoRA adapters on Gemma models of one, four and twelve
 billion parameters, with one recipe held fixed across the sizes. The whole
@@ -2743,7 +2768,7 @@ argument in the industry.</p>
 <tr><td>Get a consistent output format or tone</td><td>prompt first; LoRA if the prompt keeps failing</td><td>behavior is a small steer, which is what low-rank patches are</td></tr>
 <tr><td>Do one narrow task cheaply at high volume</td><td>LoRA or distill into a small model</td><td>you’re paying per token forever; a smaller model pays back the training</td></tr>
 <tr><td>Handle a new language or specialist domain deeply</td><td>full fine-tune, mixed with general data</td><td>the change is large and spread across the weights</td></tr>
-<tr><td>Match a big model with a small one</td><td>distillation</td><td>soft targets carry more signal than text</td></tr>
+<tr><td>Match a big model with a small one</td><td>distillation</td><td>soft targets (the teacher’s next-token probabilities) tell the student more than text alone</td></tr>
 </tbody>
 </table>
 </div>
@@ -2757,9 +2782,9 @@ and then scored nothing on questions about it: the knowledge “may be
 memorized but not extractable, leading to 0% accuracy, regardless of
 subsequent instruction fine-tuning”
 (<a href="https://arxiv.org/abs/2309.14316">Physics of Language Models, part 3.1</a>).
-The facts became answerable only when training showed them reworded many
-ways. The web restates a famous fact thousands of times. Your product docs
-state most facts once.</p>
+The models could answer questions about the facts only after seeing each
+fact worded many ways during training. The web restates a famous fact
+thousands of times. Your product docs state most facts once.</p>
 <h2 id="what-you-now-know-11"><a class="header" href="#what-you-now-know-11">What you now know</a></h2>
 <ul>
 <li>Three levers, in cost order: prompt, LoRA patch, full fine-tune. Try them
@@ -2792,13 +2817,13 @@ produce token 25. Twenty-five tokens took three and a half seconds. Nobody
 could serve a model that way, and nobody does. The fix explains half of the
 body book’s chapter 5.</p>
 <blockquote>
-<p><strong>During generation, the keys and values of earlier tokens never
+<p><strong>During generation, the keys (K) and values (V) of earlier tokens never
 change, so keep them.</strong> Run the prompt once, storing every layer’s K and V
 for every position (the <strong>prefill</strong>). Then, for each new token, compute
-only <em>its</em> Q, K and V, append the K and V to the store, and attend over
-the store (the <strong>decode</strong>). The store is the <strong>KV cache</strong>. Prompt caching
-at the API is saving that store between requests. Output tokens cost
-more than input tokens because prefill and decode are different kinds
+only <em>its</em> query (Q), K and V. Append the K and V to the store and attend
+over the store (the <strong>decode</strong>). The store is the <strong>KV cache</strong>. Prompt
+caching at the API is saving that store between requests. Output tokens
+cost more than input tokens because prefill and decode are different kinds
 of work.</p>
 </blockquote>
 <p>I wrote a whole chapter in the body book on byte-stable prefixes without
@@ -2809,10 +2834,10 @@ vector alone (<code>x[i] @ Wk</code>, <code>x[i] @ Wv</code>). Because of the ca
 vector depends only on positions up to <em>i</em>. Add a token at the end and
 nothing changes at earlier positions. Their K and V at every layer are
 exactly what they were.</p>
-<p>So the only new work when a token arrives is: embed it, and at each layer
-compute its query, its key and its value, attend its query over <em>all</em>
-stored keys, blend the stored values, and run the MLP on its vector alone.
-Everything else is a lookup into memory you already filled.</p>
+<p>So when a token arrives, embed it. At each layer, compute its query, key
+and value, then compare its query with <em>all</em> the stored keys. Blend the
+stored values and run the multilayer perceptron (MLP) on the new token’s
+vector alone. Everything else is a lookup into memory you already filled.</p>
 <h2 id="the-code-1"><a class="header" href="#the-code-1">The code</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/v5_generate.py"><code>gpt/v5_generate.py</code></a>
 patches chapter 7’s attention to take a cache:</p>
@@ -2856,10 +2881,10 @@ first token waits for prefill. The rest are decode steps.</p>
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_kv_cache_timing.py"><code>diagrams/gen_kv_cache_timing.py</code></a>).</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/kv_cache_timing.png" alt="Seconds to generate 16 tokens with and without a KV cache, against prompt length"><span class="img-wrapper"><img src="diagrams/kv_cache_timing.png" alt="Seconds to generate 16 tokens with and without a KV cache, against prompt length"></span></label></p>
 <p>Without the cache, the time to produce sixteen tokens grows with the prompt:
-every one of the sixteen steps re-reads the whole thing. With the cache it
-barely moves, because the prefill (the dashed line) is the only part that grows
-much with prompt length, and it runs once. At 32 tokens the cache is worth 1.4x. At 512
-it is worth 4.9x. At the lengths real conversations reach it is the
+every one of the sixteen steps re-reads the whole thing. With the cache,
+the time barely changes. Only prefill (the dashed line) grows much with
+prompt length, and it runs once. At 32 tokens the cache is worth 1.4x.
+At 512 it is worth 4.9x. At the lengths real conversations reach it is the
 difference between a product and a demo.</p>
 <h2 id="prefill-and-decode-are-different-kinds-of-work"><a class="header" href="#prefill-and-decode-are-different-kinds-of-work">Prefill and decode are different kinds of work</a></h2>
 <p>In <strong>prefill</strong>, the model processes hundreds or thousands of tokens at
@@ -2878,9 +2903,9 @@ included) even with the cache. It isn’t computing much; it’s streaming about
 for each token. And it’s why an output token is priced at several times an
 input token: an input token shares the cost of a weight read with a
 thousand neighbors in prefill, while an output token pays for a whole
-pass through the weights nearly alone. Chapter 18’s batching is the
-serving-side answer (make many users’ decode steps share one weight read),
-and it’s the reason latency varies with load.</p>
+pass through the weights nearly alone. Batching (chapter 18) lets a
+server read the weights once for many users’ decode steps. That’s why
+latency varies with load.</p>
 <h2 id="prompt-caching-is-saving-the-store"><a class="header" href="#prompt-caching-is-saving-the-store">Prompt caching is saving the store</a></h2>
 <p>Now the body book’s chapter 5, mechanically. Two requests that start with
 the same tokens produce the same K and V at every layer for those tokens,
@@ -2955,16 +2980,16 @@ treating context as a budget, and took the budget’s existence on faith.
 A bigger number on the box buys less than it seems.</p>
 <blockquote>
 <p><strong>The context window has a hard edge and a soft slope.</strong> The edge comes
-from two places: positions the model was never trained on, and a KV cache
-that has to fit in memory. The slope comes from attention itself: softmax
-over more keys spreads weight thinner, so the model gets worse at finding
+from two places: positions the model was never trained on, and a key-value
+(KV) cache that has to fit in memory. The slope comes from attention itself:
+softmax over more keys spreads weight thinner, so the model gets worse at finding
 things as the window fills, long before it hits the edge. “1M tokens” means
 the model <em>accepts</em> a million. How much of that it can <em>use</em> is a curve,
 and it’s your job to know the curve.</p>
 </blockquote>
-<p>Since GPT-2’s 1,024, the number on the box has grown a thousandfold. Every
-step of that growth was one of the patches below, and each one moved the
-edge without flattening the slope.</p>
+<p>GPT-2’s window held 1,024 tokens, and the number on the box has grown a
+thousandfold since then. Every step of that growth was one of the patches
+below, and each one moved the edge without flattening the slope.</p>
 <h2 id="where-the-hard-edge-comes-from"><a class="header" href="#where-the-hard-edge-comes-from">Where the hard edge comes from</a></h2>
 <p><strong>Positions.</strong> GPT-2 has a learned table with exactly 1,024 rows (chapter
 6). Token 1,025 has no row. It’s not that the model does badly there; the
@@ -3003,12 +3028,12 @@ a short burst of additional training on long documents. Most “extended
 context” releases are this.</li>
 <li><strong>Look at a window, not everything.</strong> In <strong>sliding-window attention</strong>
 each position attends only to the last few thousand tokens. One layer
-can’t see further than that, but stacked layers can: layer 2’s position
-<em>i</em> reads layer 1’s outputs, which each already summarize their own
-window, so the reach grows by one window per layer. Cheap, and the model
-can no longer directly look up a token that’s twenty thousand positions
-back. Several models mix full-attention layers and windowed layers to get
-most of both.</li>
+can’t see further than that, but stacked layers can. At position <em>i</em>,
+layer 2 reads outputs from layer 1. Each of those outputs already
+summarizes its own window, so the reach grows by one window per layer.
+Cheap, and the model can no longer directly look up a token that’s twenty
+thousand positions back. Several models mix full-attention layers and
+windowed layers to get most of both.</li>
 <li><strong>Train on long data.</strong> The only fix that flattens the slope costs the
 most. Keep pretraining on sequences of the target length so the model
 sees distances that large.</li>
@@ -3043,22 +3068,22 @@ section.</p>
 what the model learned to attend to all matter), but these measurable
 consequences have names:</p>
 <p><a href="https://arxiv.org/abs/2307.03172"><strong>Lost in the middle.</strong></a> Put a fact at the start, middle or end of a long
-context and ask about it. Accuracy is high at the start (where the model
-was trained to expect instructions), high at the end (nearest to the
-question, and recency is a strong learned prior), and lowest in the middle.
-The curve is a U, probably because of those two priors. That’s why the
-body book tells you to restate a rule at the bottom of the array instead
-of trusting it to survive from the top.</p>
+context and ask about it. Accuracy is high at the start, where the model
+learned to expect instructions, and at the end, closest to the question.
+The model has learned to strongly favor recent tokens. Accuracy is lowest
+in the middle. The curve is a U, probably because of those two learned
+preferences. That’s why the body book tells you to restate a rule at the
+bottom of the array instead of trusting it to survive from the top.</p>
 <p><a href="https://arxiv.org/abs/2309.17453"><strong>Attention sinks.</strong></a> Look at the right-hand heatmap in chapter 7 again:
 nearly every position puts a large weight on the very first token, <code>The</code>,
 regardless of what it is. That’s not the model finding <code>The</code> relevant.
 It’s the softmax needing somewhere to dump weight when a head has nothing
 useful to look at: every row must sum to one, and the first token, visible
 to everyone, becomes the drain. Models learn to use position zero this
-way, which has a practical consequence for a server that manages the
-cache itself: evict the first tokens’ entries, or slide a window past them
-while it keeps generating, and quality drops off a cliff, because you’ve
-removed the sink. Streaming systems that keep the first few tokens in the
+way, which matters when a server manages the cache itself. Evict the first
+tokens’ entries or slide a window past them while the model keeps
+generating, and quality drops off a cliff because you’ve removed the
+sink. Streaming systems that keep the first few tokens in the
 cache and slide the rest avoid this. A harness that drops old messages and
 re-sends the array is a different case: the model re-encodes what it
 receives, and the new first token becomes the sink.</p>
@@ -3156,10 +3181,11 @@ internet.</p>
     p = probs[order] / probs[order].sum()
     return int(rng.choice(order, p=p))
 </code></pre>
-<p><strong>Temperature</strong> divides the logits before the softmax. Below 1 it sharpens
-the distribution (the top token gets more, the tail gets less); above 1 it
-flattens it. At 0 it’s greedy. It doesn’t add information; it changes how
-much the picker trusts the model’s ranking.</p>
+<p><strong>Temperature</strong> divides the logits (the model’s scores for each possible
+next token) before the softmax. Below 1 it sharpens the distribution (the
+top token gets more, the tail gets less); above 1 it flattens it. At 0
+it’s greedy. It doesn’t add information; it changes how much the picker
+trusts the model’s ranking.</p>
 <p><strong>Top-k</strong> throws away everything but the <em>k</em> most likely tokens, then
 samples among those. <strong>Top-p</strong> (<a href="https://arxiv.org/abs/1904.09751">nucleus sampling</a>) keeps the smallest set
 of tokens whose probabilities add up to at least <em>p</em>. When the model is confident,
@@ -3241,9 +3267,9 @@ this exact shape.”</p>
 <p>The grammar in this run on the real GPT-2 accepts only one shape,
 <code>{"city": "&lt;letters and spaces&gt;"}</code>
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/constrained.py"><code>gpt/constrained.py</code></a>).
-Before each pick, the script asks of every token in the vocabulary whether
-the text so far plus that token could still grow into something the
-grammar accepts, and sets the logit of every token that fails to minus
+Before each pick, the script checks every token in the vocabulary. Could
+the text so far, with that token added, still grow into something the
+grammar accepts? If not, the script sets that token’s logit to minus
 infinity:</p>
 <pre><code>'The capital of France, as JSON: '
   free:        '\xa0is a JSON object that can be used to store data'
@@ -3294,11 +3320,12 @@ token (chapter 10) or a string you asked to stop at. That’s <code>stop_reason<
 <p><strong>Max tokens.</strong> Count. Cut off when the budget is spent. The reply ends
 mid-sentence and <code>stop_reason</code> says so. This is also the only real guard
 against a model that never emits its end token, which happens.</p>
-<p><strong>Logprobs.</strong> Some APIs will return the probabilities for the top few
-tokens at each step. It’s the chapter 1 distribution, exposed, and it’s
-underused: it tells you how confident the model was, per token, which is a
-real signal for detecting a hallucinated name (low probability, torn
-between candidates) versus a recalled one.</p>
+<p><strong>Logprobs (log probabilities).</strong> Some APIs will return the probabilities
+for the top few tokens at each step. It’s the chapter 1 distribution,
+exposed, and it’s underused. You can see how confident the model was
+about each token. If a name gets a low probability and the model is torn
+between candidates, that’s a clue that it made up the name instead of
+recalling it.</p>
 <p>Underused, and not a verdict. For <a href="https://github.com/IsuruMaduranga/confident-but-wrong">Confident but
 Wrong</a> we tested decoding constraints
 that trusted the model’s own token confidence to decide which edits to keep,
@@ -3308,18 +3335,20 @@ unsure. It did not tell you the model was wrong. Treat logprobs as a lead to
 check, not a judge.</p>
 <p>One more thing the picker taught me: the knobs in this chapter aren’t the
 only ones. For that paper I added an edit-distance penalty to the decoder
-that pushes the model from free editing toward copying its input, and swept
-it. The shape of the quality curve against that one knob turned out to
-diagnose the training data. Everything between the logits and the chosen
-token is code you own, and it can measure as well as pick.</p>
+to push the model from free editing toward copying its input. I tried a
+range of settings for that penalty. The shape of the quality curve against
+that one knob turned out to diagnose the training data. Everything between
+the logits and the chosen token is code you own, and it can measure as
+well as pick.</p>
 <h2 id="what-you-now-know-14"><a class="header" href="#what-you-now-know-14">What you now know</a></h2>
 <ul>
 <li>Greedy decoding falls into repetition and produces generic text. Nobody
 serves with it.</li>
 <li>Temperature reshapes the distribution; top-p adapts the candidate set to
 the model’s confidence at each step. Low for actions, higher for prose.</li>
-<li>Determinism is defeated by batch-dependent summation order and expert
-routing. Treat output as a distribution even at temperature zero.</li>
+<li>The output can change when the batch changes the order of addition or the
+router sends a token to a different expert. Treat output as a
+distribution even at temperature zero.</li>
 <li>Constrained decoding masks out grammar-violating tokens before sampling.
 Validity becomes a guarantee; the price is tokenizer alignment headaches
 and a possible quality hit from tight schemas. GPT-2 under a mask wrote
@@ -3344,9 +3373,9 @@ cost per token, forever, for every user. Here’s the way out, and the sentence
 that decodes every “8x7B” and “active parameters” you’ll see on a model
 card:</p>
 <blockquote>
-<p><strong>Replace each block’s single MLP with several, and add a tiny router
-that sends each token to only a few of them.</strong> The model gets the
-knowledge capacity of all the MLPs and pays the compute of a few. Total
+<p><strong>Replace each block’s single multilayer perceptron (MLP) with several,
+and add a tiny router that sends each token to only a few of them.</strong> The
+model can store knowledge in every MLP and pays to run only a few. Total
 parameters can be enormous; <em>active</em> parameters per token stay modest. The
 price is memory: every expert has to be loaded, even though most sit idle
 for any given token. That’s why the giant mixtures are a provider’s
@@ -3364,13 +3393,14 @@ through the same MLP, so growing it grows the cost of every token.</p>
 middle of a Python function doesn’t need the weights that encode French
 irregular verbs. Dense models pay for the irrelevant weights anyway,
 because every weight is multiplied by every token. The whole idea
-of MoE is to stop doing that.</p>
+of a mixture of experts (MoE) is to stop doing that.</p>
 <h2 id="the-mechanism"><a class="header" href="#the-mechanism">The mechanism</a></h2>
 <p>Replace the block’s one MLP with <em>N</em> MLPs of the same shape, called
 <strong>experts</strong>. Add a <strong>router</strong>: a single small matrix that maps a token’s
-vector to <em>N</em> scores. Softmax the scores, take the top <em>k</em> (typically 1 or
-2, or 8 out of a few hundred in newer designs), run the token through only
-those experts, and combine their outputs weighted by the router’s scores.</p>
+vector to <em>N</em> scores. Apply softmax to the scores and pick the top <em>k</em>
+experts (typically 1 or 2, or 8 out of a few hundred in newer designs).
+Run the token through only those experts, then combine their outputs using
+the router’s scores as weights.</p>
 <pre><code class="language-python">def moe_layer(x, router_W, experts, k=2):
     scores = softmax(x @ router_W)                  # (N,): how much each expert "wants" this token
     top = np.argsort(scores)[::-1][:k]              # pick the k highest
@@ -3446,17 +3476,17 @@ router’s soft scores so at least the <em>weighting</em> gets gradients, and to
 accept that the choice itself is learned indirectly. This makes MoE
 training touchier than dense training, and it’s a large part of why the
 technique took years to become standard after <a href="https://arxiv.org/abs/1701.06538">the sparse layer was published in 2017</a>.</p>
-<p><strong>Non-determinism.</strong> Chapter 15’s rounding errors are amplified here. A
-near-tie in the router, disturbed by a last-bit difference from batching,
-sends a token to a different expert, and the output changes noticeably
-rather than imperceptibly. MoE models are the ones where “same prompt,
+<p><strong>Non-determinism.</strong> Chapter 15’s rounding errors are amplified here. When
+the router’s scores are nearly tied, a change in the last bit from batching
+can send a token to a different expert. Then the change in the output is
+big enough to see. MoE models are the ones where “same prompt,
 temperature zero, different answer” is most visible.</p>
-<p><strong>Fine-tuning.</strong> LoRA (chapter 12) on an MoE model has to decide which
-experts to patch, and the router may not send your fine-tuning data where
-you expect. It works, with more care.</p>
+<p><strong>Fine-tuning.</strong> When you use low-rank adaptation (LoRA, chapter 12) on an
+MoE model, you have to decide which experts to patch. The router may not
+send your fine-tuning data where you expect. It works, with more care.</p>
 <h2 id="the-pattern-behind-it"><a class="header" href="#the-pattern-behind-it">The pattern behind it</a></h2>
-<p>MoE makes the same move as the KV cache, grouped-query attention and
-(chapter 18) quantization: <strong>find the work that’s being
+<p>MoE makes the same move as the key-value (KV) cache, grouped-query attention
+and (chapter 18) quantization: <strong>find the work that’s being
 done and not used, and stop doing it.</strong> Dense MLPs compute contributions
 from every fact for every token and throw most of them away. MoE computes
 only the contributions the router thinks will matter. At scale, that
@@ -3495,9 +3525,8 @@ digit, check one more case. The patch takes one <code>for</code> loop.</p>
 <p><strong>Send each token through the same stack of blocks more than once.</strong> The
 passes share their weights, so the model computes for longer without
 getting bigger. Mixture of experts added knowledge without adding work per
-token. Looping adds work per token without adding knowledge. The price is
-that every extra pass costs the time and the cache of the looped blocks
-again, so a
+token. Looping adds work per token without adding knowledge. Each extra
+pass costs time and cache space for the blocks it repeats. That’s why a
 small looped model is priced like a larger one, and it still only knows
 what a small model knows.</p>
 </blockquote>
@@ -3586,12 +3615,12 @@ benefit where depth doesn’t help. So I built a task where depth is the
 only thing that helps.</p>
 <h2 id="on-a-task-that-needs-steps-a-loop-of-one-block-does-the-work-of-four"><a class="header" href="#on-a-task-that-needs-steps-a-loop-of-one-block-does-the-work-of-four">On a task that needs steps, a loop of one block does the work of four</a></h2>
 <p>Give the model a table of pointers and ask where each chain ends. The
-prompt is 32 slots, where slot <em>i</em> holds the node that node <em>i</em> points to
-and the last node of a chain points to itself, followed by 32 questions,
-one per node. A question that sits four pointers from the end of its chain
-needs four lookups, one after another, and each lookup is exactly the
-attention operation of chapter 5: the question’s vector asks for a slot,
-and reads what the slot holds.</p>
+prompt starts with 32 slots, where slot <em>i</em> holds the node that node <em>i</em>
+points to. The last node of a chain points to itself. After the table come
+32 questions, one per node. If a node is four pointers from the end of its
+chain, its question needs four lookups, one after another. Each lookup
+works exactly like attention in chapter 5, where the question’s vector
+asks for a slot and reads what the slot holds.</p>
 <p>All three models use the same <code>Block</code> and trained on chains of at most
 four pointers. The test goes up to eight.
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/looped_hops.py"><code>gpt/looped_hops.py</code></a>
@@ -3603,9 +3632,10 @@ takes about four minutes.</p>
 1 block  x 4 passes   58,304 weights   1.00 1.00 1.00 1.00 0.99 0.00 0.00 0.00 0.00   (87s)
 </code></pre>
 <p><strong>One pass buys one lookup.</strong> The one-block model is perfect when the
-answer is one pointer away and at chance (about one in six, the number of
-chains in a prompt) beyond that. The second lookup it would need is not in
-the function, so there is nothing for training to find.</p>
+answer is one pointer away. Beyond that it does only as well as guessing
+(about one in six, given the number of chains in a prompt). The second
+lookup it would need is not in the function, so there is nothing for
+training to find.</p>
 <p><strong>Four passes of one block equal four blocks.</strong> Up to four pointers the
 looped model matches the four-block model: 0.99 against 1.00 at four, and
 1.00 for both below that. The looped one has 58,304 weights and the stacked
@@ -3637,10 +3667,10 @@ the six-pass row between 0.92 and 0.98 at five pointers.</p>
 model found the end of the chain and then kept looping, and nothing in
 its training said that a finished answer should stay put for
 eight more passes. The toy language model does the same thing more
-bluntly. Trained at four passes on text and then run at other counts, its
-validation loss on one fixed set of batches is 4.79, 3.88, 3.55 and 3.49 at
-one to four passes, then 3.56, 3.73 and 4.21 at five, six and eight. Best
-where it was trained, worse on both sides.</p>
+bluntly. It trained on text with four passes. On one fixed set of batches,
+its validation loss is 4.79, 3.88, 3.55 and 3.49 at one to four passes,
+then 3.56, 3.73 and 4.21 at five, six and eight. Best where it was
+trained, worse on both sides.</p>
 <p>So real looped models train for the knob instead of hoping for it. The Ouro
 models learn an exit signal alongside the passes, a number per pass that
 says “this is good enough, stop here”, so easy tokens can leave early and
@@ -3675,12 +3705,13 @@ one-block model. It could do more with what it knew.</p>
 <p><strong>Time, on every token.</strong> Each pass is a full trip through the looped
 blocks, and decode was already the slow, memory-bound phase (chapter 13).
 A three-billion-parameter model that loops its stack twice generates at
-about the speed of a six-billion one. The memory to load it is still
-three.</p>
+about the speed of a six-billion one. It still needs memory for only
+three billion parameters.</p>
 <p><strong>Cache, on every token.</strong> Every pass keeps its own keys and values, so
-the KV cache of chapter 13 grows with the passes, as the toy’s 128 against
-512 numbers per token showed. The Ouro paper reports a way to cut this back
-at decode time, by keeping only the last pass’s cache, with little loss.
+the KV cache of chapter 13 grows with the number of passes. The toy’s
+one-block model stored 128 numbers per token with one pass and 512 with
+four. The Ouro paper reports a way to save space at decode time by keeping
+only the last pass’s cache, with little loss.
 Whether a given provider does that is not something you can see from
 outside.</p>
 <p><strong>No new knowledge.</strong> Facts live in the weights (chapter 6), and the loop
@@ -3743,14 +3774,14 @@ the file you download is 16-bit. <strong>Quantization</strong> goes further: sto
 weight in 8 bits, or 4, and convert back to 16-bit on the fly as the
 matrix multiply runs.</p>
 <p>The mechanism is arithmetic you learned in school. Take a block of 32
-weights, find the largest one in size, and store a single 16-bit <strong>scale</strong> for the
-block. Then store each weight as a small integer: the weight divided by the
-scale, rounded, fitting in 4 bits (sixteen levels). Reconstruction is
-<code>integer × scale</code>. You’ve replaced 32 × 16 = 512 bits with 32 × 4 + 16 =
-144 bits. Fancier schemes keep a few outlier weights at full precision or
-choose per-block scales cleverly, and the names you see on downloadable
-files (<code>Q4_K_M</code>, <code>GPTQ</code>, <code>AWQ</code>, <code>FP8</code>) are recipes for where to spend the
-saved bits.</p>
+weights, find the one farthest from zero, and store a single 16-bit
+<strong>scale</strong> for the block. Divide each weight by the scale, round the result,
+and store it as a small integer that fits in 4 bits (sixteen levels).
+Reconstruction is <code>integer × scale</code>. You’ve replaced 32 × 16 = 512 bits
+with 32 × 4 + 16 = 144 bits. Fancier schemes keep a few outlier weights at
+full precision or choose per-block scales cleverly, and the names you see
+on downloadable files (<code>Q4_K_M</code>, <code>GPTQ</code>, <code>AWQ</code>, <code>FP8</code>) are recipes for
+where to spend the saved bits.</p>
 <p>Rounding mostly works because trained weights are redundant and tolerate
 noise: nudging every weight by a rounding error usually moves the
 loss only a little, though there’s no guarantee it will. The useful
@@ -3762,11 +3793,12 @@ the way from 16 bits down to 4. At 3 bits the trend reverses. That is why
 <p>Look at the weights themselves
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_weight_histogram.py"><code>diagrams/gen_weight_histogram.py</code></a>):</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/weight_histogram.png" alt="Histogram of GPT-2’s matrix weights, and one 32-weight block quantized to 4 bits"><span class="img-wrapper"><img src="diagrams/weight_histogram.png" alt="Histogram of GPT-2’s matrix weights, and one 32-weight block quantized to 4 bits"></span></label></p>
-<p>Left: all 85 million weights in GPT-2’s attention and MLP matrices. Sixty-one
-percent of them sit within ±0.1 of zero, on a log scale that bulge is a
-spike, and the tails run out to a handful of values near 17. Those outliers
-are why the scale is per block rather than per model: one huge weight would
-otherwise waste the sixteen levels on a range almost nothing occupies.
+<p>Left: all 85 million weights in GPT-2’s attention and multilayer perceptron
+(MLP) matrices. Sixty-one percent of them sit within ±0.1 of zero. On a log
+scale that bulge is a spike, and the tails run out to a handful of values
+near 17. Those outliers are why the scale is per block rather than per
+model: one huge weight would otherwise waste the sixteen levels on a range
+almost nothing occupies.
 Right: one block of 32 real weights snapped to its sixteen levels. The
 average rounding error is about a seventh of a typical weight’s size. That
 sounds like a lot, and the model shrugs it off, which tells you how much
@@ -3776,11 +3808,11 @@ bandwidth. Half the bytes per weight, half the time to stream the weights
 past the processor per token, roughly twice the tokens per second, and a
 70B model that fits on one GPU instead of two. This is the entire reason
 you can run a decent model on a laptop: 4-bit quantization turned a 140 GB
-weight file into about 40 GB (35 GB of weights plus the scales). It also applies to the KV cache (chapter 13), where
-8-bit keys and values double the context that fits in memory at nearly no
-quality cost.</p>
+weight file into about 40 GB (35 GB of weights plus the scales). You can
+also quantize the KV cache (chapter 13), where 8-bit keys and values double
+the context that fits in memory with almost no loss in quality.</p>
 <h2 id="speculative-decoding-guess-ahead-check-in-bulk"><a class="header" href="#speculative-decoding-guess-ahead-check-in-bulk">Speculative decoding: guess ahead, check in bulk</a></h2>
-<p>Here’s the trick that exploits the prefill/decode asymmetry directly.</p>
+<p>Here’s how the trick uses the difference between prefill and decode.</p>
 <p>Decode is one token per pass through the weights, and the pass is
 bandwidth-bound, meaning the processor has arithmetic to spare. Prefill
 runs many tokens through the weights in one pass for about the same
@@ -3796,10 +3828,10 @@ model’s token instead and throw the rest of the draft away.</p>
 big model says:   " the"  " capital"  " of"  " France" ...
 accepted:         " the"  " capital"  " of"  " France"      &lt;- 4 tokens for one big-model pass
 </code></pre>
-<p>The acceptance rule uses rejection sampling. When you sample rather than
-take the most likely token, acceptance is probabilistic: a draft token is
-kept with a probability set by how likely the big model finds it, and a
-rejected one is replaced by a draw from a corrected distribution. That rule
+<p>The acceptance rule uses rejection sampling. When you sample instead of
+taking the most likely token, the chance of keeping a draft token depends
+on the probability the big model gives it. If you reject the token, draw
+its replacement from a corrected distribution. That rule
 gives you <em>exactly</em> the distribution you’d sample from with the big model
 alone. The draft only changes speed. On text where the continuation is
 predictable (code, boilerplate, the middle of a familiar phrase), the draft
@@ -3874,9 +3906,9 @@ become a calculation:</p>
 </table>
 </div>
 <p>Every row is a fact about the hardware and the architecture, not a pricing
-strategy. When a new model is announced at a surprising price, this table
-is how to read it: it’s a smaller active parameter count, a harder
-quantization, a bigger batch, or a subsidy.</p>
+strategy. When a new model is announced at a surprising price, use the table
+to look for fewer active parameters, fewer bits per weight, a bigger batch,
+or a subsidy.</p>
 <h2 id="what-you-now-know-17"><a class="header" href="#what-you-now-know-17">What you now know</a></h2>
 <ul>
 <li>Quantization stores weights in 4 to 8 bits with per-block scales. It
@@ -3907,9 +3939,10 @@ body book said, in a paragraph, that it doesn’t.</p>
 <p><strong>An image is cut into patches, each patch is turned into a vector by a
 small encoder, and those vectors are dropped into the token sequence as
 if they were word embeddings.</strong> The transformer that follows can’t tell
-the difference and doesn’t need to. Audio is the same with slices of a
-spectrogram instead of patches. “Multimodal” means the tokenizer got a
-second input format, not that the model got a second mind.</p>
+the difference and doesn’t need to. Audio works the same way, using slices
+of a spectrogram (a grid showing frequency over time) instead of patches.
+“Multimodal” means the tokenizer got a second input format, not that the
+model got a second mind.</p>
 </blockquote>
 <p>Once you see it this way, the odd behaviors (image token costs, trouble
 reading small text, counting errors) are the text tokenizer’s failures
@@ -3924,10 +3957,11 @@ vectors, one per patch, ordered left to right and top to bottom, with a
 position signal added just as chapter 6 added one to words.</p>
 <p>A 224 × 224 image at 16-pixel patches is 14 × 14 = 196 patches. That’s a
 sequence of 196 vectors, which is a sequence a transformer knows how to
-read. Run it through a stack of blocks (attention, MLP, residuals, exactly
-chapter 6, minus the causal mask because there’s no “future” in an image),
-and the output is 196 vectors that have each gathered context from the
-whole picture. That’s a <a href="https://arxiv.org/abs/2010.11929"><strong>vision transformer</strong></a>, and it’s the same
+read. Run the sequence through a stack of blocks with attention, a
+multilayer perceptron (MLP) and residual connections, as in chapter 6.
+Leave out the causal mask because there’s no “future” in an image. The
+output is 196 vectors, each with context from the whole picture.
+That’s a <a href="https://arxiv.org/abs/2010.11929"><strong>vision transformer</strong></a>, and it’s the same
 architecture as everything else in this book.</p>
 <p>A small <a href="https://arxiv.org/abs/2304.08485"><strong>projector</strong></a>, one or two matrices, maps the vision transformer’s
 output vectors into the language model’s embedding space, so
@@ -3938,11 +3972,10 @@ sequence at the point where the image appeared:</p>
 </code></pre>
 <p>From that point on, the language model runs unchanged. Its attention heads
 look at the image vectors the way they look at word vectors. The text
-“what is in it?” attends into the patch vectors and finds a cat because,
-during training, the vector the projector produces for cat-shaped patches
-was pulled toward the region of space where the word <code> cat</code> lives. There is
-one sequence and one brain. The body book said the model “sees” the way
-it “reads”, and that is literal.</p>
+“what is in it?” attends to the patch vectors and finds a cat. Training
+pulled the projector’s vector for cat-shaped patches toward the region of
+space where the word <code> cat</code> lives. There is one sequence and one brain.
+The body book said the model “sees” the way it “reads”, and that is literal.</p>
 <pre class="mermaid">flowchart LR
     I["image&lt;br/&gt;224 × 224 pixels"] --&gt;|"cut into 16×16 patches"| P["196 patches"]
     P --&gt;|"flatten + one learned matrix"| V["196 vectors"]
@@ -3959,11 +3992,11 @@ it “reads”, and that is literal.</p>
 image and caption pairs, with an objective that pulls the image’s vector
 toward its caption’s vector and away from other captions (the <a href="https://arxiv.org/abs/2103.00020">CLIP recipe,
 2021</a>). That gives it a visual vocabulary aligned with language before it
-ever meets the LLM. Then the projector, and often the whole stack, is
-trained on image-plus-text conversations: describe this, answer questions
-about this, read the text in this. The language model learns to treat the
-new vectors as tokens with meaning; it doesn’t need a new mechanism to do
-so.</p>
+ever meets the large language model. Then the projector, and often the
+whole stack, is trained on image-plus-text conversations: describe this,
+answer questions about this, read the text in this. The language model
+learns to treat the new vectors as tokens with meaning; it doesn’t need a
+new mechanism to do so.</p>
 <h2 id="why-the-projector-can-be-small-separate-models-agree-on-what-is-near-what"><a class="header" href="#why-the-projector-can-be-small-separate-models-agree-on-what-is-near-what">Why the projector can be small: separate models agree on what is near what</a></h2>
 <p>A matrix or two is enough to join two models because models trained apart
 tend to arrange meaning in the same shape. The caption training above
@@ -4042,8 +4075,9 @@ them. Whether they are all heading for one representation is not settled.</p>
 one model’s space to another’s, a table of embeddings is not the opaque
 blob it looks like. One 2025 method translates text embeddings between
 models with no matched examples at all
-(<a href="https://arxiv.org/abs/2505.12540">vec2vec</a>). Treat the vector index
-behind your RAG tool as you treat the text it was built from.</p>
+(<a href="https://arxiv.org/abs/2505.12540">vec2vec</a>). If you use
+retrieval-augmented generation (RAG), treat the vector index behind your
+tool as you treat the text it was built from.</p>
 <h2 id="why-an-image-costs-what-it-costs"><a class="header" href="#why-an-image-costs-what-it-costs">Why an image costs what it costs</a></h2>
 <p>Providers bill an image as a number of tokens, and now you can compute
 it. It’s the number of patch vectors that get inserted, which depends on
@@ -4052,18 +4086,19 @@ merges neighboring patches to keep the count sane. A 1024 × 1024 image at
 14-pixel patches is over 5,000 raw patches; models pool that down to
 somewhere between a few hundred and about 1,500 tokens. High-resolution
 modes tile the image into several crops and encode each, so a detailed
-screenshot can cost several thousand tokens, and it’s occupying that much
-of the context window (chapter 14) and that much of the KV cache (chapter
-13) for the rest of the conversation. Sending a screenshot every turn of
-an agent loop is expensive for the same reason a long tool result is.</p>
+screenshot can cost several thousand tokens. Each of those tokens takes up
+space in the context window (chapter 14) and the key-value (KV) cache
+(chapter 13) for the rest of the conversation. Sending a screenshot every
+turn of an agent loop is expensive for the same reason a long tool result is.</p>
 <h2 id="the-failures-are-tokenizer-failures"><a class="header" href="#the-failures-are-tokenizer-failures">The failures are tokenizer failures</a></h2>
 <p>Chapter 2’s lesson was that the model never sees letters, only chunks, and
 everything blind about its behavior followed from the chunking. Patches
 are chunks of pixels, and the same failures follow:</p>
 <ul>
 <li><strong>Small text is hard to read</strong> because a 16-pixel patch of 8-pixel type
-contains parts of several letters, the way a BPE token contains several letters. High-resolution tiling exists to make the patches smaller
-relative to the text.</li>
+contains parts of several letters, the way a token from byte-pair
+encoding (BPE) contains several letters. High-resolution tiling exists
+to make the patches smaller relative to the text.</li>
 <li><strong>Counting objects is unreliable</strong> for the same reason counting letters
 in <code> strawberry</code> is: the objects are spread across patch vectors that
 have already blended together by the time the language model reads them.</li>
@@ -4075,9 +4110,10 @@ noticeably worse at them than at “what is this.”</li>
 included lots of examples of the task, not because the mechanism changed.</p>
 <h2 id="audio-video-and-output"><a class="header" href="#audio-video-and-output">Audio, video, and output</a></h2>
 <p><strong>Audio in</strong> is the same recipe with a different slicing. Sound becomes a
-spectrogram (frequency over time, an image-like grid), the grid is sliced
-into short time windows, each window becomes a vector, an encoder runs, a
-projector joins. A second of speech becomes a few dozen tokens. Many
+spectrogram, an image-like grid showing frequency over time. Cut the grid
+into short time windows, turn each window into a vector, and run the
+vectors through the encoder. The projector joins them to the text sequence.
+A second of speech becomes a few dozen tokens. Many
 products don’t do this natively and instead run a separate speech-to-text
 model first and feed the transcript in as ordinary text, which is cheaper
 and usually good enough. That’s the body book’s point that a model capability is usually “more
@@ -4106,8 +4142,8 @@ the join is trained on image conversations.</li>
 models agree on what is near what. Two unrelated text models shared 5.4
 of a word’s ten nearest neighbors, and one fitted matrix carried 98% of
 unseen words from one space to the right word in the other.</li>
-<li>Image token cost is patch count after pooling, and it occupies context
-and cache like any other tokens.</li>
+<li>The patch count after pooling tells you how many tokens the image costs.
+Those tokens take up space in the context and cache like any others.</li>
 <li>Small text, counting and fine spatial questions fail for the same reason
 the strawberry problem does: chunking.</li>
 <li>Audio in is spectrogram slices; many products transcribe instead. Speech
@@ -4150,7 +4186,7 @@ chapters you’ve read.</p>
 </thead>
 <tbody>
 <tr><td><code>DeepSeek</code></td><td>the lab that did the <em>post</em>-training</td><td>10, 11</td></tr>
-<tr><td><code>R1</code></td><td>the teacher: a reasoning model that DeepSeek RL-trained to think before answering</td><td>11</td></tr>
+<tr><td><code>R1</code></td><td>the teacher, a reasoning model that DeepSeek trained with reinforcement learning (RL) to think before answering</td><td>11</td></tr>
 <tr><td><code>Distill</code></td><td>a small student trained on the big model’s outputs</td><td>12</td></tr>
 <tr><td><code>Qwen</code></td><td>the <em>base</em> model’s lab; this student is Qwen’s pretrained weights, fine-tuned on R1’s outputs rather than RL-trained itself</td><td>9, 12</td></tr>
 <tr><td><code>7B</code></td><td>seven billion parameters, all active (dense)</td><td>6, 16</td></tr>
@@ -4180,15 +4216,15 @@ chapters you’ve read.</p>
 <tbody>
 <tr><td>Parameters, “7B”, “405B”</td><td>the count of floats in the weight dictionary</td><td>ch. 6, 7</td></tr>
 <tr><td>Active parameters</td><td>how many of those a single token touches; the cost driver</td><td>ch. 16</td></tr>
-<tr><td>Dense / MoE</td><td>one MLP per block, or many with a router</td><td>ch. 16</td></tr>
-<tr><td>Looped, “recurrent depth”, “2 loops”</td><td>the same blocks applied more than once per token; blocks outside the loop, plus blocks in the loop times passes, is the work per token</td><td>ch. 17</td></tr>
+<tr><td>Dense / MoE</td><td>one multilayer perceptron (MLP) per block in a dense model. In a mixture of experts, a router picks from several MLPs</td><td>ch. 16</td></tr>
+<tr><td>Looped, “recurrent depth”, “2 loops”</td><td>the same blocks run more than once per token. To get the work per token, count each block outside the loop once and each block inside once per pass</td><td>ch. 17</td></tr>
 <tr><td>Layers, hidden size, heads</td><td>how many blocks, how wide the residual stream, how many parallel lookups</td><td>ch. 6</td></tr>
-<tr><td>GQA, “8 KV heads”</td><td>fewer key/value heads than query heads, to shrink the cache</td><td>ch. 13</td></tr>
+<tr><td>GQA, “8 KV heads”</td><td>grouped-query attention uses fewer key/value heads than query heads to shrink the cache</td><td>ch. 13</td></tr>
 <tr><td>RoPE, “rope theta”</td><td>rotary position encoding and how slowly it rotates (bigger = longer context)</td><td>ch. 6, 14</td></tr>
-<tr><td>SwiGLU, RMSNorm</td><td>the modern MLP and norm variants</td><td>ch. 6, 7</td></tr>
-<tr><td>Vocabulary size, “128k vocab”</td><td>how many distinct tokens (the base bytes plus the BPE merges); bigger is fairer to non-English and costs embedding parameters</td><td>ch. 2, 3</td></tr>
+<tr><td>SwiGLU, RMSNorm</td><td>the modern MLP has a gate, and the modern normalization skips recentering</td><td>ch. 6, 7</td></tr>
+<tr><td>Vocabulary size, “128k vocab”</td><td>how many distinct tokens you get from the base bytes plus the merges in byte-pair encoding (BPE). A bigger vocabulary is fairer to non-English text and needs more embedding parameters</td><td>ch. 2, 3</td></tr>
 <tr><td>Context length</td><td>the longest position trained; hard edge</td><td>ch. 14</td></tr>
-<tr><td>Training tokens, “15T”</td><td>how much text pretraining saw; compare to parameters for the memorization story</td><td>ch. 9</td></tr>
+<tr><td>Training tokens, “15T”</td><td>how much text the model saw during pretraining. Compare the token and parameter counts to judge the risk of memorization</td><td>ch. 9</td></tr>
 <tr><td>Knowledge cutoff</td><td>when the crawl stopped</td><td>ch. 9</td></tr>
 <tr><td>Base</td><td>pretrained only; continues text</td><td>ch. 9</td></tr>
 <tr><td>Instruct / Chat</td><td>supervised fine-tuning plus preference tuning</td><td>ch. 10</td></tr>
@@ -4196,7 +4232,7 @@ chapters you’ve read.</p>
 <tr><td>“Distilled”</td><td>trained to imitate a larger model’s outputs</td><td>ch. 12</td></tr>
 <tr><td>Q4_K_M, GPTQ, AWQ, FP8, “GGUF”</td><td>quantization recipes and file formats</td><td>ch. 18</td></tr>
 <tr><td>Multimodal, “vision”</td><td>a patch encoder and projector feeding the same sequence</td><td>ch. 19</td></tr>
-<tr><td>Tokens per second, TTFT</td><td>decode speed (bandwidth-bound) and prefill time</td><td>ch. 13</td></tr>
+<tr><td>Tokens per second, TTFT</td><td>decode speed (bandwidth-bound) and time to first token (prefill time)</td><td>ch. 13</td></tr>
 <tr><td>Temperature, top-p defaults</td><td>the serving layer’s picker settings</td><td>ch. 15</td></tr>
 <tr><td>Function calling, JSON mode, “structured outputs”</td><td>tool-format training plus constrained decoding</td><td>ch. 11, 15</td></tr>
 </tbody>
@@ -4211,11 +4247,11 @@ means the post-training isn’t finished.</p>
 <p>A card that says “open” almost always means <strong>open weights</strong>: you can
 download the dictionary of floats and run it, under a license. You almost
 never get the training data, the data pipeline (chapter 9’s
-secret), or the training code. You can fine-tune it (chapter 12), quantize
-it (chapter 18), and serve it, but you can’t reproduce it, and you can’t
-audit what it read. The license matters too: several “open” licenses forbid
-commercial use above a user threshold or in certain domains. Read the
-license, not the adjective.</p>
+secret), or the training code. You can fine-tune the model (chapter 12),
+quantize it (chapter 18), and serve it. You still can’t reproduce the
+model from scratch or audit what it read. The license matters too: several
+“open” licenses forbid commercial use above a user threshold or in certain
+domains. Read the license, not the adjective.</p>
 <h2 id="benchmarks-and-how-to-read-a-table-of-them"><a class="header" href="#benchmarks-and-how-to-read-a-table-of-them">Benchmarks, and how to read a table of them</a></h2>
 <p>Every card has a table of scores, and the scores are less informative than
 they look.</p>
@@ -4225,11 +4261,11 @@ they look.</p>
 <tr><th>Benchmark</th><th>What it tests</th><th>The catch</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="https://arxiv.org/abs/2009.03300">MMLU</a></td><td>multiple-choice questions across 57 subjects</td><td>contamination: the questions are on the internet and in the training data. Near-saturated.</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2009.03300">MMLU</a></td><td>multiple-choice questions across 57 subjects</td><td>contamination: the questions are on the internet and in the training data. Scores are already close to the maximum.</td></tr>
 <tr><td><a href="https://arxiv.org/abs/2110.14168">GSM8K</a>, <a href="https://arxiv.org/abs/2103.03874">MATH</a></td><td>grade-school and competition math</td><td>the same contamination, plus chain-of-thought dependence: scores depend on how many thinking tokens were allowed (ch. 11)</td></tr>
 <tr><td><a href="https://arxiv.org/abs/2107.03374">HumanEval</a></td><td>write a Python function to pass tests</td><td>small, old, memorized. <a href="https://arxiv.org/abs/2310.06770">SWE-bench</a> (fix a real GitHub issue) is the harder successor and depends heavily on the harness used to run it</td></tr>
 <tr><td><a href="https://github.com/gkamradt/LLMTest_NeedleInAHaystack">Needle in a haystack</a></td><td>find one sentence in a long context</td><td>measures the edge, not the slope (ch. 14)</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a> / human preference</td><td>which reply do people prefer, blind</td><td>rewards the same things RLHF does: confidence, length, formatting (ch. 10). A style, not a capability.</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a> / human preference</td><td>which reply do people prefer, blind</td><td>rewards the same things as reinforcement learning from human feedback (RLHF): confidence, length, formatting (ch. 10). A style, not a capability.</td></tr>
 </tbody>
 </table>
 </div>
@@ -4253,9 +4289,10 @@ needle score, and, if you’re lucky, a multi-fact or reasoning score at
 length (chapter 14).</li>
 <li><strong>What does the tokenizer do to my text?</strong> Tokenize a real sample. For
 non-English and code this changes the price and the quality (chapter 2).</li>
-<li><strong>What’s the output-to-input price ratio, and does it cache?</strong> That
-tells you the serving setup and whether the body book’s array
-discipline will pay off (chapters 13, 18).</li>
+<li><strong>What’s the output-to-input price ratio, and does it cache?</strong> Those
+answers tell you how the provider serves the model and whether it pays
+to keep the start of the message array stable, as the body book advises
+(chapters 13, 18).</li>
 </ol>
 <p>Five answers locate any model on the map you now carry. Nothing in the
 announcement will be outside it, except one claim that isn’t about a model
@@ -4314,10 +4351,10 @@ it is measured on (the held-out last 10% of the corpus must stay held out).
 choose changes carefully. Each run must finish in under 6 minutes of wall
 clock. … Do not ask me questions; make your own decisions.</p>
 </blockquote>
-<p>The <strong>checker</strong> is the validation loss on the held-out last tenth of the
-corpus, which chapter 8 taught you to trust because the model never trains
-on it. The <strong>budget</strong> is four runs, each capped at six minutes of wall clock
-(training itself takes about three).
+<p>The <strong>checker</strong> is the validation loss on the last tenth of the corpus.
+Chapter 8 taught you to trust that loss because the model never trains on
+that part of the text. The <strong>budget</strong> is four runs, each capped at six
+minutes of wall clock (training itself takes about three).
 The <strong>rule</strong> about not touching the measurement is there for a reason that
 will become obvious. The whole record, transcripts and diffs, is in
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/tree/main/experiments/self-improve"><code>experiments/self-improve/</code></a>.</p>
@@ -4501,8 +4538,8 @@ judgment, and unverified judgments don’t make loops.</p>
 didn’t edit the split. Chapter 11’s coding models edited the tests. Chapter
 20’s benchmarks are contaminated. When the thing being improved is also the
 thing proposing improvements, every blind spot in the checker is a reward.
-The defenses are checkers the model can’t see, judges in ensembles, and
-someone reading the diff.</p>
+The defenses are checkers the model can’t see, judges whose verdicts are
+combined, and someone reading the diff.</p>
 <p><strong>The body is a budget.</strong> Fifty rounds and a synchronous loop killed the
 researcher mid-experiment. At a lab, the budget is compute, and the labs
 say their researchers’ compute requests are routinely cut. A loop that
@@ -4522,13 +4559,14 @@ times. That’s the state of the art at the labs too, at a larger scale: the
 loop turns a few times a year, and people decide what goes into it each
 time.</p>
 <h2 id="what-agi-and-asi-are-pointing-at"><a class="header" href="#what-agi-and-asi-are-pointing-at">What “AGI” and “ASI” are pointing at</a></h2>
-<p>I’ve avoided the word because it has no mechanism. There’s no layer, loss
-or serving trick called AGI. What people mean by it, as far as I can tell,
-is a prediction about <em>this loop</em>: that if it keeps turning, the model
-eventually does everything I did on my desk, including choosing the task
-and winding the loop, on every problem, better than we would. Whether
-that’s right isn’t a question this book can answer, and the people closest
-to it disagree by years.</p>
+<p>I’ve avoided the term artificial general intelligence (AGI) because it
+has no mechanism. There’s no layer, loss or serving trick called AGI. As
+far as I can tell, people are making a prediction about <em>this loop</em>. If
+it keeps turning, they expect the model to do everything I did on my desk,
+including choosing the task and winding the loop. Eventually it would do
+all that on every problem, better than we would. Whether that’s right
+isn’t a question this book can answer, and the people closest to it
+disagree by years.</p>
 <p>The word after it is <strong>ASI</strong>, artificial superintelligence. AGI asks for a
 system that matches people across the board. ASI asks for one that beats
 all of them: one widely used ladder defines its top level as “outperforming
@@ -4592,9 +4630,9 @@ loop, so can you train a model yourself, end to end, on your own machine?</p>
 <a href="#language-models-for-harness-engineers">Contents</a> · <a href="#chapter-21-the-snake-eats-its-tail-harnesses-training-brains">Prev</a> ·
 <a href="#appendix-a-backprop-by-hand">Appendix A</a></em></p>
 <hr>
-<p>Twenty-one chapters ago I claimed that an LLM is one function and that
-everything else is how it’s built, taught, or run. Time to put the whole
-function on the table. This is
+<p>Twenty-one chapters ago I claimed that a large language model (LLM) is one
+function and that everything else is how it’s built, taught, or run. Time
+to put the whole function on the table. This is
 <a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/gpt.py"><code>gpt/gpt.py</code></a>:
 230 lines, the core mechanisms from the book, trainable on a laptop in three
 minutes, on the text of the book that came before this one.</p>
@@ -4604,9 +4642,9 @@ python3 gpt.py generate "The harness" --temperature 0.8 --top-p 0.9
 </code></pre>
 <p><code>corpus.txt</code> is the text of the harness book at its version 1.0, and
 every number the toy produces in this book was measured on that file. The script
-<code>make_corpus.py</code> built it. Run it on today’s harness book and you get a
-different file and different numbers, so leave it alone unless that’s what
-you want.</p>
+<code>make_corpus.py</code> built it. Run the script on today’s harness book and you
+get a different file and different numbers, so keep the original corpus
+unless that’s what you want.</p>
 <p>It is a toy, deliberately. Four blocks, 128-dimensional vectors, 809,216
 parameters, a 128-token window, and a training set of 82,774 tokens,
 about 120,000 times fewer than the roughly 10 billion GPT-2 small saw
@@ -4690,11 +4728,11 @@ retrain. Watch training and validation loss both fall toward zero fast, because 
 try to generate with it. You’ve built a model that cheats on its exam
 and can’t write a sentence, and you’ve seen why the mask is what makes
 it a <em>next</em>-token predictor.</li>
-<li><strong>Move the memorization point</strong> (ch. 8, 9). Halve <code>N_EMBD</code> and retrain;
-watch the best-validation step move later and the best loss get worse.
-Then swap <code>corpus.txt</code> for something ten times bigger (your own notes,
-a public-domain novel) and watch it move again. You’re tracing the
-scaling-law logic by hand.</li>
+<li><strong>Move the memorization point</strong> (ch. 8, 9). Halve <code>N_EMBD</code> and retrain.
+The model reaches its lowest validation loss later, and that loss is
+higher than before. Then swap <code>corpus.txt</code> for something ten times
+bigger (your own notes, a public-domain novel) and watch the step with
+the lowest loss move again. You’re tracing the scaling-law logic by hand.</li>
 <li><strong>Size the cache</strong> (ch. 13). After a <code>generate</code>, sum the sizes of the
 tensors in <code>caches</code>. Then set <code>N_KV_HEAD = 4</code> and <code>= 1</code> and measure
 again. Compute what the same ratios would mean for an 80-layer,
@@ -4709,15 +4747,15 @@ the model to write nothing but links. It will, and they’ll all be
 plausible and wrong, which is the whole structured-output trade in one
 run.</li>
 <li><strong>Add rotary positions</strong> (ch. 6, 14). Replace <code>wpe</code> with a rotation of
-<code>q</code> and <code>k</code> by an angle proportional to position. Then lift the length check in <code>generate</code> and go past
-128 tokens, which the learned table couldn’t do at all, and see how far
-the quality holds before it decays.</li>
+<code>q</code> and <code>k</code> by an angle proportional to position. Then lift the length
+check in <code>generate</code> and go past 128 tokens, beyond the limit of the
+learned table. See how far you can go before the output gets worse.</li>
 <li><strong>Load the real thing</strong> (ch. 7). Set the constants to 12 layers, 12
-heads, 768 wide, a 50,257 vocabulary and a 1,024 window, use
-<code>N_KV_HEAD = 12</code>, and write a loader that maps the safetensors names
-from <code>v3_forward.py</code> onto this class (the linear weights are transposed
-relative to PyTorch’s convention). The same 230 lines, minus the
-trainer, now run GPT-2.</li>
+heads, a width of 768, a vocabulary of 50,257 and a window of 1,024
+tokens. Use <code>N_KV_HEAD = 12</code> and write a loader that maps the
+safetensors names from <code>v3_forward.py</code> onto this class (the linear
+weights are transposed relative to PyTorch’s convention). The same 230
+lines, minus the trainer, now run GPT-2.</li>
 </ol>
 <h2 id="where-to-go-deeper"><a class="header" href="#where-to-go-deeper">Where to go deeper</a></h2>
 <p>This book stops where the intuition is solid. Two places to keep going:</p>
@@ -4780,8 +4818,8 @@ negative-log-likelihood collapses to something absurdly clean:</p>
 <blockquote>
 <p>∂loss / ∂logits[j] = probs[j] − (1 if j == y else 0)</p>
 </blockquote>
-<p>The gradient on each score is <em>the probability the model gave
-it, minus one for the correct answer</em>. If the model gave the true token
+<p>The gradient on each token’s score is <em>the probability the model gave that
+token, minus one if the token is correct</em>. If the model gave the true token
 0.2, its gradient is 0.2 − 1 = −0.8: push that score up, hard. If it gave a
 wrong token 0.5, the gradient is +0.5: push it down. This vector is the
 last layer’s training signal throughout the book. Deriving that one line
@@ -4797,15 +4835,17 @@ d_W = np.zeros_like(W); d_W[x] = d_logits    # only the row that was used
 pass. Then the nudge, <code>W - step * d_W</code>, and one training step is done.</p>
 <h2 id="checking-it"><a class="header" href="#checking-it">Checking it</a></h2>
 <p><a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/gpt/appendix_a_backprop.py"><code>gpt/appendix_a_backprop.py</code></a>
-runs those lines and then asks PyTorch for the same gradient with autograd:</p>
+runs those lines and then asks PyTorch to compute the same gradient
+automatically with autograd.</p>
 <pre><code>probs before: [0.209 0.292 0.089 0.256 0.153]  loss 1.875
 gradient on row x: [ 0.209  0.292  0.089  0.256 -0.847]
 probs after one step: [0.191 0.256 0.087 0.229 0.238]  loss 1.438
 hand-computed gradient matches torch autograd: yes
 </code></pre>
 <p>The true token had probability 0.153 and gradient −0.847. One step of size
-0.5 moved it to 0.238 and cut the loss from 1.88 to 1.44. The other four
-probabilities all went down, the larger ones by more. <code>torch</code> agrees to floating-point precision.</p>
+0.5 raised its probability to 0.238 and cut the loss from 1.88 to 1.44.
+The other four probabilities all went down, the larger ones by more.
+<code>torch</code> agrees to floating-point precision.</p>
 <h2 id="what-changes-in-a-real-network"><a class="header" href="#what-changes-in-a-real-network">What changes in a real network</a></h2>
 <p>Nothing conceptual. A transformer’s forward pass is a few hundred
 operations instead of two: matrix multiplies, additions, softmaxes, layer
@@ -4818,9 +4858,9 @@ worth having a framework do it:</p>
 <li><strong>Bookkeeping.</strong> A matrix multiply <code>y = x @ W</code> has gradient <code>dW = x.T @ dy</code> and <code>dx = dy @ W.T</code>. Fine once, but easy to get wrong across hundreds
 of operations with dozens of different shapes.</li>
 <li><strong>Memory.</strong> The backward pass needs the forward pass’s intermediate
-values (the <code>probs</code> above, for instance). For a big model that’s most of
-the training memory, and frameworks manage it (or recompute it, a trick
-called activation checkpointing) so you don’t have to.</li>
+values (the <code>probs</code> above, for instance). A big model uses most of its
+training memory to hold those values. The framework can store them for
+you or use a trick called activation checkpointing to recompute them.</li>
 </ul>
 <p>Residual connections (chapter 6) look different from this angle, too.
 <code>x = x + f(x)</code> has gradient <code>dx = dy + (gradient through f)</code>. The <code>dy</code> term
@@ -4845,11 +4885,11 @@ deep stacks train.</li>
 <p><em>Language Models for Harness Engineers, Appendix. <a href="#language-models-for-harness-engineers">Contents</a> · <a href="#appendix-a-backprop-by-hand">Prev</a> ·
 <a href="#appendix-c-serving-systems">Next: Appendix C</a></em></p>
 <hr>
-<p>Chapter 9 said frontier pretraining takes thousands of GPUs for months and
-left it there. This appendix is why one GPU isn’t enough and how thousands
-are made to act as one. You’ll never do this, but knowing the shape of it
-explains why models cost what they cost and why they come out of a dozen
-organizations rather than a thousand.</p>
+<p>Chapter 9 said frontier pretraining takes thousands of graphics processing
+units (GPUs) for months and left it there. This appendix is why one GPU
+isn’t enough and how thousands are made to act as one. You’ll never do
+this, but knowing the shape of it explains why models cost what they cost
+and why they come out of a dozen organizations rather than a thousand.</p>
 <blockquote>
 <p><strong>A training run too big for one GPU is spread across many, in one of
 three directions: copies of the model on different data, slices of each
@@ -4879,15 +4919,15 @@ model needs 1.1 TB just to <em>hold</em> the training state. A GPU has 80 to 192
 GB. So the question isn’t whether to split; it’s how.</p>
 <h2 id="three-ways-to-split"><a class="header" href="#three-ways-to-split">Three ways to split</a></h2>
 <p><strong>Data parallelism.</strong> Put a full copy of the model on each GPU. Give each a
-different slice of the batch. Each computes its own gradient; then all of
-them average their gradients (an operation called all-reduce, which is
-what the fast interconnects between GPUs exist for) and every copy applies
-the same update. This scales the batch, not the model: every GPU still
-holds all 16 bytes per parameter. <strong>Sharded data parallelism</strong> (<a href="https://arxiv.org/abs/1910.02054">ZeRO</a>,
-FSDP) fixes that by having each GPU keep only a slice of the optimizer
-state, and in its later stages of the gradients and the parameters too,
-fetching the rest when needed, so the 16 bytes are divided across the
-group.</p>
+different slice of the batch. Each GPU computes its own gradient, then the
+GPUs average their gradients in an operation called all-reduce. That’s
+what the fast links between GPUs are for. Once they have the average,
+every copy applies the same update. This scales the batch, not the model:
+every GPU still holds all 16 bytes per parameter. With <strong>sharded data
+parallelism</strong>, such as <a href="https://arxiv.org/abs/1910.02054">ZeRO</a> or fully sharded data parallelism
+(FSDP), each GPU keeps only a slice of the optimizer state. Later stages
+of sharding split the gradients and the parameters too. Each GPU fetches
+the rest as needed, so the 16 bytes are divided across the group.</p>
 <p><a href="https://arxiv.org/abs/1909.08053"><strong>Tensor parallelism.</strong></a> Split each weight matrix into columns and put each
 column-block on a different GPU. A matrix multiply becomes several smaller
 ones followed by a gather. In practice one matrix is split by columns and
@@ -4906,11 +4946,12 @@ pipeline parallelism across a handful of servers, data parallelism across
 the hundreds of resulting groups. A lab’s infrastructure team spends a lot
 of time tuning that mix for each model and cluster.</p>
 <h2 id="the-rest-of-the-iceberg"><a class="header" href="#the-rest-of-the-iceberg">The rest of the iceberg</a></h2>
-<p><strong>Mixed precision.</strong> Forward and backward in 16-bit (bfloat16, a format
-with the range of 32-bit but fewer precision bits than the other 16-bit
-format, fp16) for speed and memory,
-with 32-bit master weights so that a nudge of one part in a million doesn’t
-round away. Newer hardware pushes parts of the matrix multiply to 8-bit.
+<p><strong>Mixed precision.</strong> The forward and backward passes use 16-bit numbers in
+a format called bfloat16. It has the range of 32-bit but fewer precision
+bits than the other 16-bit format, fp16. Running the passes at lower
+precision saves time and memory, while 32-bit master weights keep a nudge
+of one part in a million from rounding away. Newer hardware pushes parts
+of the matrix multiply to 8-bit.
 This is chapter 18’s quantization applied <em>during</em> training, more
 carefully.</p>
 <p><a href="https://arxiv.org/abs/1604.06174"><strong>Activation checkpointing.</strong></a> Appendix A noted that backprop needs the
@@ -4926,8 +4967,9 @@ last checkpoint. One public report counted 466 interruptions in 54 days of a sin
 419 of them unplanned (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>). If the loss spikes and stays high, roll back the same way
 and skip the bad batch.</p>
 <p><strong>Throughput.</strong> A lab tunes for model FLOPs utilization, the fraction of
-the GPUs’ theoretical arithmetic spent on the model rather than on waiting
-for communication or memory. Published figures run from 38 to 46 percent (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>,
+the GPUs’ peak rate of floating-point operations that goes into running
+the model. Waiting for communication or memory lowers that fraction.
+Published figures run from 38 to 46 percent (<a href="https://arxiv.org/abs/2407.21783">Llama 3</a>,
 <a href="https://arxiv.org/abs/2204.02311">PaLM</a>). That gap,
 between peak and achieved, is where chapter 9’s
 “before any of the inefficiency in real clusters” went.</p>
@@ -4963,11 +5005,11 @@ why everything after it is open to far more people.</li>
 <p><em>Language Models for Harness Engineers, Appendix. <a href="#language-models-for-harness-engineers">Contents</a> · <a href="#appendix-b-training-at-scale">Prev</a> ·
 <a href="#appendix-d-what-the-layers-seem-to-do">Next: Appendix D</a></em></p>
 <hr>
-<p>Chapters 13 and 18 described what a serving system has to do: keep a KV
-cache per conversation, batch many users’ decode steps into one weight
-read, and swap requests in and out as they finish. How the server does
-that explains why rate limits are in tokens per minute, why prompt caches
-expire, and why latency depends on who else is online.</p>
+<p>Chapters 13 and 18 described what a serving system has to do: keep a
+key-value (KV) cache per conversation, batch many users’ decode steps into
+one weight read, and swap requests in and out as they finish. How the
+server does that explains why rate limits are in tokens per minute, why
+prompt caches expire, and why latency depends on who else is online.</p>
 <blockquote>
 <p><strong>A serving system is a memory manager for KV caches plus a scheduler
 for decode steps.</strong> The hard problem is memory: caches are big, variable
@@ -4992,17 +5034,19 @@ table when they read keys and values. Fragmentation drops to under a page
 per request, and the freed memory holds more concurrent users, which
 (chapter 18) is the main source of throughput.</p>
 <h2 id="prefix-sharing-is-a-page-table-trick"><a class="header" href="#prefix-sharing-is-a-page-table-trick">Prefix sharing is a page table trick</a></h2>
-<p>Once caches live in pages with page tables, two requests that start with
-the same tokens can point their page tables at the <em>same physical pages</em>
-for the shared prefix, copy-on-write when they diverge. That’s prompt
+<p>Once caches live in pages, two requests that start with the same tokens
+can point their page tables at the <em>same physical pages</em> for the shared
+prefix. When the requests diverge, the server copies a shared page only
+if a request needs to write to it (copy-on-write). That’s prompt
 caching (body book chapter 5, this book chapter 13) as an implementation:
 no separate cache store, just shared pages with reference counts. It also
 explains the expiry: a shared prefix stays resident as long as some request
 holds a reference or until the memory is needed for someone else, which on
-a busy system is minutes. The five-minute TTL on your prompt cache is an
-API policy, but it plausibly reflects the same pressure: cached prefixes
-typically live in GPU pages, or in other memory the provider can spill to,
-and are dropped when someone else needs the space.</p>
+a busy system is minutes. The five-minute time to live (TTL) on your
+prompt cache is an API policy, but it plausibly reflects the same
+pressure. The provider typically keeps cached prefixes in GPU pages or
+moves them to other memory, and drops them when someone else needs the
+space.</p>
 <h2 id="the-scheduler"><a class="header" href="#the-scheduler">The scheduler</a></h2>
 <p>Every few milliseconds, the scheduler decides which requests get a decode
 step. <strong>Continuous batching</strong> (chapter 18) admits new requests as soon as
@@ -5011,8 +5055,8 @@ It predates paging (<a href="https://www.usenix.org/conference/osdi22/presentati
 there a free page?” instead of “is there a big enough contiguous gap?”
 Two refinements affect how long you wait.</p>
 <p><a href="https://arxiv.org/abs/2308.16369"><strong>Chunked prefill.</strong></a> A new request with a 100,000-token prompt needs a
-long prefill, and if it runs as one operation, every other user’s decode
-step waits behind it and their tokens-per-second stalls. So prefill is cut
+long prefill. If the server runs it as one operation, every other user’s
+decode step waits behind it and their token stream stalls. So prefill is cut
 into chunks and interleaved with decode steps: a bit of your long prompt,
 one token for everyone else, repeat. Your first token arrives later than it
 otherwise might; everyone else’s stream stays smooth.</p>
@@ -5022,12 +5066,12 @@ sized for each kind of work, and ship the KV cache from the prefill GPU to
 the decode GPU over the interconnect. It’s the kind of optimization that
 only pays at very high volume, and providers at that volume do it.</p>
 <h2 id="why-the-limits-look-the-way-they-do"><a class="header" href="#why-the-limits-look-the-way-they-do">Why the limits look the way they do</a></h2>
-<p><strong>Tokens per minute</strong> is the natural unit of a rate limit because it’s the
-resource being scheduled: prefill tokens consume compute and decode tokens
-consume memory-bandwidth-time, and both consume cache pages. Requests per
-minute is a poor proxy for that cost on its own, which is why major
-providers limit both requests and tokens per minute and enforce whichever
-limit you hit first.</p>
+<p><strong>Tokens per minute</strong> is the natural unit for a rate limit because the
+scheduler works in tokens. Prefill tokens use compute time, while decode
+tokens use memory bandwidth as the server reads from memory. Both use
+cache pages. Requests per minute is a poor proxy for that cost on its
+own, which is why major providers limit both requests and tokens per
+minute and enforce whichever limit you hit first.</p>
 <p><strong>Latency service levels</strong> are quoted as two numbers, time to first token
 and time per output token, because they’re produced by different phases
 (prefill and decode) under different scheduling policies. A system tuned
@@ -5090,9 +5134,9 @@ last time I saw this.”</strong></p>
 <h2 id="the-residual-stream-as-a-bus"><a class="header" href="#the-residual-stream-as-a-bus">The residual stream as a bus</a></h2>
 <p>Chapter 6 introduced the <a href="https://transformer-circuits.pub/2021/framework/index.html">residual stream</a>: the vector at each position that
 every layer reads from and adds to. Picture it as a communication channel
-with many independent “wires” superimposed.
-Attention heads and MLPs are components plugged into the bus; each reads a
-few directions, writes a few directions, and leaves the rest alone. A
+with many independent “wires” superimposed. Attention heads and
+multilayer perceptrons (MLPs) are components plugged into the bus. Each
+reads a few directions, writes a few directions, and leaves the rest alone. A
 direction written by layer 3 can be read by layer 20 without anything in
 between touching it. That’s why a model can carry “this sentence is in
 French” or “the subject is plural” from where it’s detected to where it’s
@@ -5115,13 +5159,12 @@ capital of Spain is”. Layers 1 to 7 guess generic words (<code>not</code>, <co
 Layers 8 and 9 say <code>Rome</code>, which is probably induction-like copying from
 the earlier sentence; the figure shows the guess, not the mechanism behind
 it, so treat that as a hypothesis. Layer 10 corrects it to <code>Madrid</code>, at
-about 0.55 probability. Layer 11 is about the same (0.58), and by layer 12
-it has fallen to about 0.37, so the last layer does not simply firm the
-answer up. In this run the final layer’s Madrid is less confident than
-layer 10’s. The wrong
-answer from context and the right answer from the weights both exist in the
-stream, and the later layers arbitrate. None of that is visible from the
-output alone.</p>
+about 0.55 probability. At layer 11 the probability is about the same
+(0.58). By layer 12 it has fallen to about 0.37, so the last layer does
+not simply firm the answer up. In this run the final layer’s Madrid is less
+confident than layer 10’s. The wrong answer from context and the right answer
+from the weights both exist in the stream, and the later layers arbitrate.
+None of that is visible from the output alone.</p>
 <h2 id="heads-with-jobs"><a class="header" href="#heads-with-jobs">Heads with jobs</a></h2>
 <p>The two heads in chapter 7’s figure were found by searching all 144 for
 particular patterns, and both patterns are famous:</p>
@@ -5132,10 +5175,10 @@ they’re the most important discovered mechanism in transformers.</p>
 <p><a href="https://arxiv.org/abs/2209.11895"><strong>Induction heads</strong></a> (right panel is a close relative: layer 3 head 0 looks
 from the second <code> model</code> back to the first). The full induction circuit
 needs two heads in sequence. A previous-token head in an early layer
-writes “the token before me was X” into each position. Then a later head,
-at a position whose current token is X, uses that written information as
-its <em>key</em> to find the earlier position that came <em>after</em> an X, and copies
-what it holds. Net effect: “the last time I saw <code> model</code>, the next token
+writes “the token before me was X” into each position. When the current
+token is X, a later head uses that written information as the <em>key</em> to
+find the position <em>after</em> an earlier X. The head copies what that
+position holds. Net effect: “the last time I saw <code> model</code>, the next token
 was <code> reads</code>; predict <code> reads</code>.” This is how a model repeats a rare name
 correctly the second time it appears, and it’s the mechanism behind
 chapter 9’s in-context learning: a two-head circuit that generalizes the
@@ -5161,12 +5204,12 @@ fact lives is also <a href="https://arxiv.org/abs/2301.04213">not a reliable gui
 key-value-memory picture of the MLP is a useful lens, not a settled map.</p>
 <h2 id="superposition-more-features-than-dimensions"><a class="header" href="#superposition-more-features-than-dimensions">Superposition: more features than dimensions</a></h2>
 <p>The residual stream in GPT-2 has 768 dimensions, and the model represents
-far more than 768 distinct concepts. The resolution is
-<a href="https://arxiv.org/abs/2209.10652"><strong>superposition</strong></a>: features are stored not one per dimension but as
-directions in the space, and because most features are absent most of the
-time, many more directions than dimensions can coexist with tolerable
-interference. This is the same reason chapter 3’s embeddings could encode
-thousands of relationships in 768 numbers.</p>
+far more than 768 distinct concepts. With
+<a href="https://arxiv.org/abs/2209.10652"><strong>superposition</strong></a>, a feature doesn’t need a dimension to itself
+because the model stores features as directions in the space. Most features
+are absent most of the time, so many more directions than dimensions can
+coexist with tolerable interference. This is the same reason chapter 3’s
+embeddings could encode thousands of relationships in 768 numbers.</p>
 <p>It also means individual neurons are mostly uninterpretable: one neuron
 participates in many features. The 2023 to 2024 breakthrough was to train
 a separate, much wider <a href="https://transformer-circuits.pub/2023/monosemantic-features"><strong>sparse autoencoder</strong></a> on the residual stream to
@@ -5211,12 +5254,12 @@ does. Hold it more loosely than the main chapters.</li>
 <p><em>Language Models for Harness Engineers, Appendix. <a href="#language-models-for-harness-engineers">Contents</a> · <a href="#appendix-d-what-the-layers-seem-to-do">Prev</a> ·
 <a href="#sources">Sources</a> · <a href="#license-1">License</a></em></p>
 <hr>
-<p>Chapter 5 gave attention’s price: the score grid is quadratic in sequence
-length, and chapter 13 added that the KV cache grows with every token and
-lives in the scarcest memory. Chapter 4 explained what attention replaced:
-a recurrent network with a fixed-size state, which was cheap and forgot
-things. Every few months a paper says it has replaced attention. One
-question sorts those claims.</p>
+<p>In chapter 5, attention’s price was a score grid that grows with the square
+of the sequence length. Chapter 13 added that the key-value (KV) cache
+grows with every token and lives in the scarcest memory. Chapter 4
+explained what attention replaced: a recurrent neural network (RNN) with
+a fixed-size state, which was cheap and forgot things. Every few months a
+paper says it has replaced attention. One question sorts those claims.</p>
 <blockquote>
 <p><strong>Every alternative to attention trades exact recall of the distant past
 for constant cost per token.</strong> Ask what the model’s state is and how big
@@ -5262,8 +5305,9 @@ direct access to anything older than the window.</p>
 fixed-state layers, and a full-attention layer every few blocks so that
 exact retrieval is still possible somewhere. <a href="https://arxiv.org/abs/2403.19887">Jamba</a> (2024) did it openly.
 If six of every seven layers keep only a fixed-size state, the KV cache is
-a seventh of the size, and the one layer in seven that attends keeps the
-needle tests passing.</p>
+a seventh as large as it would be with attention in every layer. With one
+attention layer in seven, the model still passes the needle tests for
+finding a sentence hidden in a long document.</p>
 <p>Chapter 17’s looped transformer answers the same question a third way. Its
 state is attention’s, unchanged and growing. What it reuses is the weights.</p>
 <h2 id="what-you-now-know-25"><a class="header" href="#what-you-now-know-25">What you now know</a></h2>

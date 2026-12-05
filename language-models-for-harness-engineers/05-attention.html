@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -211,11 +211,13 @@ Nothing else contributes.</p>
 <p>Now loosen two things. First, let a query match every key <em>a bit</em>, with a
 score for how well it matches. Second, instead of returning one value,
 return a blend of all the values, weighted by those scores. A query that
-strongly matches one key gets mostly that key’s value. A query that matches two keys equally, and nothing else, gets half of each. That’s a <strong>soft lookup</strong>, and it has a
-property the hard version lacks: it’s made of multiplications and
-additions, so it can be run on a GPU and trained by gradient descent
-(chapter 8). You can’t differentiate a dict. You can differentiate a
-weighted average.</p>
+strongly matches one key gets mostly that key’s value. A query that matches
+two keys equally, and nothing else, gets half of each. That’s a
+<strong>soft lookup</strong>, and it has a property the hard version lacks: it’s made of
+multiplications and additions. That means you can run it on a GPU and
+train it by gradient descent, nudging weights to make the true next token
+more likely (chapter 8). You can’t differentiate a dict. You can
+differentiate a weighted average.</p>
 <p>The last piece is where the keys, queries and values come from. In
 attention, every token produces all three from its own embedding, by
 multiplying it with three learned matrices. A token <em>is</em> simultaneously a
@@ -267,20 +269,21 @@ is a <code>T × T</code> grid: row <em>i</em> holds how well token <em>i</em>’
 each token’s advertisement. A dot product is large when two vectors
 point the same way, so “matches well” means “points the same way in the
 learned space.”</li>
-<li><strong><code>/ np.sqrt(d)</code>.</strong> Dot products of longer vectors are bigger on
-average, just because there are more terms. Big scores make the softmax
-in step 5 nearly one-hot, which kills the gradient during training.
-Dividing by the square root of the vector length keeps the scores in a
-sane range. This is a plumbing detail, and it’s the only piece of the
+<li><strong><code>/ np.sqrt(d)</code>.</strong> Dot products of vectors with more entries are
+bigger on average, just because there are more terms. Big scores make
+the softmax in step 5 nearly one-hot, with almost all the weight on one
+token. That kills the gradient during training. Dividing by the square
+root of the number of entries in each vector keeps the scores in a sane
+range. This is a plumbing detail, and it’s the only piece of the
 <a href="https://arxiv.org/abs/1706.03762">original paper’s</a> formula that people find mysterious.</li>
 <li><strong><code>scores[mask] = -np.inf</code>.</strong> The <strong>causal mask</strong>. Set every score
 where the key position is <em>after</em> the query position to negative
-infinity. After the softmax those become exactly zero. A token can look
-at itself and at the past, never at the future. This is what makes the
-model a <em>next</em>-token predictor rather than a fill-in-the-blank model.
-It’s also why you can train on a whole sequence at once: every
-position’s prediction is legitimately made from only what came before
-it.</li>
+infinity. After the softmax, those positions have exactly zero weight.
+A token can look at itself and at the past, never at the future. This is
+what makes the model a <em>next</em>-token predictor rather than a
+fill-in-the-blank model. You can also train on a whole sequence at once,
+because at each position the model sees only the tokens before the one
+it’s trying to predict.</li>
 <li><strong><code>weights = softmax(scores)</code>.</strong> Turn each row of scores into
 probabilities: none negative, summing to one. Now row <em>i</em> says what
 fraction of token <em>i</em>’s output should come from each earlier token.</li>
@@ -312,12 +315,12 @@ does).</p>
 the same sequence. The tokens are looking up each other. In the original
 2017 paper there was also <strong>cross</strong>-attention: the queries came from the
 output sentence being written, the keys and values from the input sentence
-being translated. Same code, different <code>x</code> for the K and V side. GPT-style
-models dropped the encoder half and with it cross-attention, so if you’re
-here to understand LLMs you can file “cross-attention” under
-translation-era history. Everything in a modern decoder-only model is
-self-attention over one sequence: the prompt and the generated text,
-together.</p>
+being translated. Same code, but the queries use one <code>x</code> and the keys and
+values use another. GPT-style models dropped the encoder half and with it
+cross-attention, so if you’re here to understand LLMs you can file
+“cross-attention” under translation-era history. Everything in a modern
+decoder-only model is self-attention over one sequence: the prompt and the
+generated text, together.</p>
 <h2 id="what-it-costs"><a class="header" href="#what-it-costs">What it costs</a></h2>
 <p>The score grid in step 2 is <code>T × T</code>. Double the sequence length and you
 quadruple the work and the memory for that grid. This is
@@ -329,10 +332,11 @@ pairs.</p>
 <p>The good news is what the cost buys. Every operation in the code above is
 a matrix multiply or an elementwise function over a whole matrix. There is
 no loop over positions. All <code>T</code> tokens compute their lookups at once,
-which is what a GPU wants and what the RNN couldn’t offer. The transformer
-didn’t win because attention is smarter than recurrence. It won because
-attention is <em>parallel</em>, so you could train it on far more text in the
-same wall-clock time. Scale did the rest (chapter 9).</p>
+which is what a GPU wants and what a recurrent neural network (RNN)
+couldn’t offer. The transformer didn’t win because attention is smarter
+than recurrence. It won because attention is <em>parallel</em>, so you could
+train it on far more text in the same wall-clock time. Scale did the rest
+(chapter 9).</p>
 <h2 id="what-one-lookup-cant-do"><a class="header" href="#what-one-lookup-cant-do">What one lookup can’t do</a></h2>
 <p>The <code>attention</code> function above is the heart of a transformer, and on its
 own it’s nearly useless. Three things are missing, and each is a patch in

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -190,16 +190,16 @@ treating context as a budget, and took the budget’s existence on faith.
 A bigger number on the box buys less than it seems.</p>
 <blockquote>
 <p><strong>The context window has a hard edge and a soft slope.</strong> The edge comes
-from two places: positions the model was never trained on, and a KV cache
-that has to fit in memory. The slope comes from attention itself: softmax
-over more keys spreads weight thinner, so the model gets worse at finding
+from two places: positions the model was never trained on, and a key-value
+(KV) cache that has to fit in memory. The slope comes from attention itself:
+softmax over more keys spreads weight thinner, so the model gets worse at finding
 things as the window fills, long before it hits the edge. “1M tokens” means
 the model <em>accepts</em> a million. How much of that it can <em>use</em> is a curve,
 and it’s your job to know the curve.</p>
 </blockquote>
-<p>Since GPT-2’s 1,024, the number on the box has grown a thousandfold. Every
-step of that growth was one of the patches below, and each one moved the
-edge without flattening the slope.</p>
+<p>GPT-2’s window held 1,024 tokens, and the number on the box has grown a
+thousandfold since then. Every step of that growth was one of the patches
+below, and each one moved the edge without flattening the slope.</p>
 <h2 id="where-the-hard-edge-comes-from"><a class="header" href="#where-the-hard-edge-comes-from">Where the hard edge comes from</a></h2>
 <p><strong>Positions.</strong> GPT-2 has a learned table with exactly 1,024 rows (chapter
 6). Token 1,025 has no row. It’s not that the model does badly there; the
@@ -238,12 +238,12 @@ a short burst of additional training on long documents. Most “extended
 context” releases are this.</li>
 <li><strong>Look at a window, not everything.</strong> In <strong>sliding-window attention</strong>
 each position attends only to the last few thousand tokens. One layer
-can’t see further than that, but stacked layers can: layer 2’s position
-<em>i</em> reads layer 1’s outputs, which each already summarize their own
-window, so the reach grows by one window per layer. Cheap, and the model
-can no longer directly look up a token that’s twenty thousand positions
-back. Several models mix full-attention layers and windowed layers to get
-most of both.</li>
+can’t see further than that, but stacked layers can. At position <em>i</em>,
+layer 2 reads outputs from layer 1. Each of those outputs already
+summarizes its own window, so the reach grows by one window per layer.
+Cheap, and the model can no longer directly look up a token that’s twenty
+thousand positions back. Several models mix full-attention layers and
+windowed layers to get most of both.</li>
 <li><strong>Train on long data.</strong> The only fix that flattens the slope costs the
 most. Keep pretraining on sequences of the target length so the model
 sees distances that large.</li>
@@ -278,22 +278,22 @@ section.</p>
 what the model learned to attend to all matter), but these measurable
 consequences have names:</p>
 <p><a href="https://arxiv.org/abs/2307.03172"><strong>Lost in the middle.</strong></a> Put a fact at the start, middle or end of a long
-context and ask about it. Accuracy is high at the start (where the model
-was trained to expect instructions), high at the end (nearest to the
-question, and recency is a strong learned prior), and lowest in the middle.
-The curve is a U, probably because of those two priors. That’s why the
-body book tells you to restate a rule at the bottom of the array instead
-of trusting it to survive from the top.</p>
+context and ask about it. Accuracy is high at the start, where the model
+learned to expect instructions, and at the end, closest to the question.
+The model has learned to strongly favor recent tokens. Accuracy is lowest
+in the middle. The curve is a U, probably because of those two learned
+preferences. That’s why the body book tells you to restate a rule at the
+bottom of the array instead of trusting it to survive from the top.</p>
 <p><a href="https://arxiv.org/abs/2309.17453"><strong>Attention sinks.</strong></a> Look at the right-hand heatmap in chapter 7 again:
 nearly every position puts a large weight on the very first token, <code>The</code>,
 regardless of what it is. That’s not the model finding <code>The</code> relevant.
 It’s the softmax needing somewhere to dump weight when a head has nothing
 useful to look at: every row must sum to one, and the first token, visible
 to everyone, becomes the drain. Models learn to use position zero this
-way, which has a practical consequence for a server that manages the
-cache itself: evict the first tokens’ entries, or slide a window past them
-while it keeps generating, and quality drops off a cliff, because you’ve
-removed the sink. Streaming systems that keep the first few tokens in the
+way, which matters when a server manages the cache itself. Evict the first
+tokens’ entries or slide a window past them while the model keeps
+generating, and quality drops off a cliff because you’ve removed the
+sink. Streaming systems that keep the first few tokens in the
 cache and slide the rest avoid this. A harness that drops old messages and
 re-sends the array is a different case: the model re-encodes what it
 receives, and the new first token becomes the sink.</p>

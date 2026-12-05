@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -202,9 +202,9 @@ last time I saw this.”</strong></p>
 <h2 id="the-residual-stream-as-a-bus"><a class="header" href="#the-residual-stream-as-a-bus">The residual stream as a bus</a></h2>
 <p>Chapter 6 introduced the <a href="https://transformer-circuits.pub/2021/framework/index.html">residual stream</a>: the vector at each position that
 every layer reads from and adds to. Picture it as a communication channel
-with many independent “wires” superimposed.
-Attention heads and MLPs are components plugged into the bus; each reads a
-few directions, writes a few directions, and leaves the rest alone. A
+with many independent “wires” superimposed. Attention heads and
+multilayer perceptrons (MLPs) are components plugged into the bus. Each
+reads a few directions, writes a few directions, and leaves the rest alone. A
 direction written by layer 3 can be read by layer 20 without anything in
 between touching it. That’s why a model can carry “this sentence is in
 French” or “the subject is plural” from where it’s detected to where it’s
@@ -227,13 +227,12 @@ capital of Spain is”. Layers 1 to 7 guess generic words (<code>not</code>, <co
 Layers 8 and 9 say <code>Rome</code>, which is probably induction-like copying from
 the earlier sentence; the figure shows the guess, not the mechanism behind
 it, so treat that as a hypothesis. Layer 10 corrects it to <code>Madrid</code>, at
-about 0.55 probability. Layer 11 is about the same (0.58), and by layer 12
-it has fallen to about 0.37, so the last layer does not simply firm the
-answer up. In this run the final layer’s Madrid is less confident than
-layer 10’s. The wrong
-answer from context and the right answer from the weights both exist in the
-stream, and the later layers arbitrate. None of that is visible from the
-output alone.</p>
+about 0.55 probability. At layer 11 the probability is about the same
+(0.58). By layer 12 it has fallen to about 0.37, so the last layer does
+not simply firm the answer up. In this run the final layer’s Madrid is less
+confident than layer 10’s. The wrong answer from context and the right answer
+from the weights both exist in the stream, and the later layers arbitrate.
+None of that is visible from the output alone.</p>
 <h2 id="heads-with-jobs"><a class="header" href="#heads-with-jobs">Heads with jobs</a></h2>
 <p>The two heads in chapter 7’s figure were found by searching all 144 for
 particular patterns, and both patterns are famous:</p>
@@ -244,10 +243,10 @@ they’re the most important discovered mechanism in transformers.</p>
 <p><a href="https://arxiv.org/abs/2209.11895"><strong>Induction heads</strong></a> (right panel is a close relative: layer 3 head 0 looks
 from the second <code> model</code> back to the first). The full induction circuit
 needs two heads in sequence. A previous-token head in an early layer
-writes “the token before me was X” into each position. Then a later head,
-at a position whose current token is X, uses that written information as
-its <em>key</em> to find the earlier position that came <em>after</em> an X, and copies
-what it holds. Net effect: “the last time I saw <code> model</code>, the next token
+writes “the token before me was X” into each position. When the current
+token is X, a later head uses that written information as the <em>key</em> to
+find the position <em>after</em> an earlier X. The head copies what that
+position holds. Net effect: “the last time I saw <code> model</code>, the next token
 was <code> reads</code>; predict <code> reads</code>.” This is how a model repeats a rare name
 correctly the second time it appears, and it’s the mechanism behind
 chapter 9’s in-context learning: a two-head circuit that generalizes the
@@ -273,12 +272,12 @@ fact lives is also <a href="https://arxiv.org/abs/2301.04213">not a reliable gui
 key-value-memory picture of the MLP is a useful lens, not a settled map.</p>
 <h2 id="superposition-more-features-than-dimensions"><a class="header" href="#superposition-more-features-than-dimensions">Superposition: more features than dimensions</a></h2>
 <p>The residual stream in GPT-2 has 768 dimensions, and the model represents
-far more than 768 distinct concepts. The resolution is
-<a href="https://arxiv.org/abs/2209.10652"><strong>superposition</strong></a>: features are stored not one per dimension but as
-directions in the space, and because most features are absent most of the
-time, many more directions than dimensions can coexist with tolerable
-interference. This is the same reason chapter 3’s embeddings could encode
-thousands of relationships in 768 numbers.</p>
+far more than 768 distinct concepts. With
+<a href="https://arxiv.org/abs/2209.10652"><strong>superposition</strong></a>, a feature doesn’t need a dimension to itself
+because the model stores features as directions in the space. Most features
+are absent most of the time, so many more directions than dimensions can
+coexist with tolerable interference. This is the same reason chapter 3’s
+embeddings could encode thousands of relationships in 768 numbers.</p>
 <p>It also means individual neurons are mostly uninterpretable: one neuron
 participates in many features. The 2023 to 2024 breakthrough was to train
 a separate, much wider <a href="https://transformer-circuits.pub/2023/monosemantic-features"><strong>sparse autoencoder</strong></a> on the residual stream to

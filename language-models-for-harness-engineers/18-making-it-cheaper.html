@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -205,14 +205,14 @@ the file you download is 16-bit. <strong>Quantization</strong> goes further: sto
 weight in 8 bits, or 4, and convert back to 16-bit on the fly as the
 matrix multiply runs.</p>
 <p>The mechanism is arithmetic you learned in school. Take a block of 32
-weights, find the largest one in size, and store a single 16-bit <strong>scale</strong> for the
-block. Then store each weight as a small integer: the weight divided by the
-scale, rounded, fitting in 4 bits (sixteen levels). Reconstruction is
-<code>integer × scale</code>. You’ve replaced 32 × 16 = 512 bits with 32 × 4 + 16 =
-144 bits. Fancier schemes keep a few outlier weights at full precision or
-choose per-block scales cleverly, and the names you see on downloadable
-files (<code>Q4_K_M</code>, <code>GPTQ</code>, <code>AWQ</code>, <code>FP8</code>) are recipes for where to spend the
-saved bits.</p>
+weights, find the one farthest from zero, and store a single 16-bit
+<strong>scale</strong> for the block. Divide each weight by the scale, round the result,
+and store it as a small integer that fits in 4 bits (sixteen levels).
+Reconstruction is <code>integer × scale</code>. You’ve replaced 32 × 16 = 512 bits
+with 32 × 4 + 16 = 144 bits. Fancier schemes keep a few outlier weights at
+full precision or choose per-block scales cleverly, and the names you see
+on downloadable files (<code>Q4_K_M</code>, <code>GPTQ</code>, <code>AWQ</code>, <code>FP8</code>) are recipes for
+where to spend the saved bits.</p>
 <p>Rounding mostly works because trained weights are redundant and tolerate
 noise: nudging every weight by a rounding error usually moves the
 loss only a little, though there’s no guarantee it will. The useful
@@ -224,11 +224,12 @@ the way from 16 bits down to 4. At 3 bits the trend reverses. That is why
 <p>Look at the weights themselves
 (<a href="https://github.com/IsuruMaduranga/language-models-for-harness-engineers/blob/main/src/diagrams/gen_weight_histogram.py"><code>diagrams/gen_weight_histogram.py</code></a>):</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="diagrams/weight_histogram.png" alt="Histogram of GPT-2’s matrix weights, and one 32-weight block quantized to 4 bits"><span class="img-wrapper"><img src="diagrams/weight_histogram.png" alt="Histogram of GPT-2’s matrix weights, and one 32-weight block quantized to 4 bits"></span></label></p>
-<p>Left: all 85 million weights in GPT-2’s attention and MLP matrices. Sixty-one
-percent of them sit within ±0.1 of zero, on a log scale that bulge is a
-spike, and the tails run out to a handful of values near 17. Those outliers
-are why the scale is per block rather than per model: one huge weight would
-otherwise waste the sixteen levels on a range almost nothing occupies.
+<p>Left: all 85 million weights in GPT-2’s attention and multilayer perceptron
+(MLP) matrices. Sixty-one percent of them sit within ±0.1 of zero. On a log
+scale that bulge is a spike, and the tails run out to a handful of values
+near 17. Those outliers are why the scale is per block rather than per
+model: one huge weight would otherwise waste the sixteen levels on a range
+almost nothing occupies.
 Right: one block of 32 real weights snapped to its sixteen levels. The
 average rounding error is about a seventh of a typical weight’s size. That
 sounds like a lot, and the model shrugs it off, which tells you how much
@@ -238,11 +239,11 @@ bandwidth. Half the bytes per weight, half the time to stream the weights
 past the processor per token, roughly twice the tokens per second, and a
 70B model that fits on one GPU instead of two. This is the entire reason
 you can run a decent model on a laptop: 4-bit quantization turned a 140 GB
-weight file into about 40 GB (35 GB of weights plus the scales). It also applies to the KV cache (chapter 13), where
-8-bit keys and values double the context that fits in memory at nearly no
-quality cost.</p>
+weight file into about 40 GB (35 GB of weights plus the scales). You can
+also quantize the KV cache (chapter 13), where 8-bit keys and values double
+the context that fits in memory with almost no loss in quality.</p>
 <h2 id="speculative-decoding-guess-ahead-check-in-bulk"><a class="header" href="#speculative-decoding-guess-ahead-check-in-bulk">Speculative decoding: guess ahead, check in bulk</a></h2>
-<p>Here’s the trick that exploits the prefill/decode asymmetry directly.</p>
+<p>Here’s how the trick uses the difference between prefill and decode.</p>
 <p>Decode is one token per pass through the weights, and the pass is
 bandwidth-bound, meaning the processor has arithmetic to spare. Prefill
 runs many tokens through the weights in one pass for about the same
@@ -258,10 +259,10 @@ model’s token instead and throw the rest of the draft away.</p>
 big model says:   " the"  " capital"  " of"  " France" ...
 accepted:         " the"  " capital"  " of"  " France"      &lt;- 4 tokens for one big-model pass
 </code></pre>
-<p>The acceptance rule uses rejection sampling. When you sample rather than
-take the most likely token, acceptance is probabilistic: a draft token is
-kept with a probability set by how likely the big model finds it, and a
-rejected one is replaced by a draw from a corrected distribution. That rule
+<p>The acceptance rule uses rejection sampling. When you sample instead of
+taking the most likely token, the chance of keeping a draft token depends
+on the probability the big model gives it. If you reject the token, draw
+its replacement from a corrected distribution. That rule
 gives you <em>exactly</em> the distribution you’d sample from with the big model
 alone. The draft only changes speed. On text where the continuation is
 predictable (code, boilerplate, the middle of a familiar phrase), the draft
@@ -336,9 +337,9 @@ become a calculation:</p>
 </table>
 </div>
 <p>Every row is a fact about the hardware and the architecture, not a pricing
-strategy. When a new model is announced at a surprising price, this table
-is how to read it: it’s a smaller active parameter count, a harder
-quantization, a bigger batch, or a subsidy.</p>
+strategy. When a new model is announced at a surprising price, use the table
+to look for fewer active parameters, fewer bits per weight, a bigger batch,
+or a subsidy.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>Quantization stores weights in 4 to 8 bits with per-block scales. It

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -191,15 +191,15 @@ about the middle. That was the right call for building the body. It is the
 wrong call for this book, so here is the box, opened, in one sentence.</p>
 <p><strong>The failure:</strong> a black box that “predicts the next token” tells you
 nothing you can build with or debug. The body book could treat the model as
-an opaque function because it only needed to call it. To understand why it
-behaves as it does, you need to see what “predicts the next token” means
-in code.</p>
+an opaque function because the harness only needed to call it. To understand
+why it behaves as it does, you need to see what “predicts the next token”
+means in code.</p>
 <blockquote>
-<p><strong>An LLM is a function that takes a sequence of tokens and returns one
-number for every token in its vocabulary: the probability that this token
-comes next.</strong> That’s the entire interface. It has no memory, no goals, no
-loop. Something outside the function picks a token from those
-probabilities, appends it, and calls the function again.</p>
+<p><strong>A large language model (LLM) is a function that takes a sequence of
+tokens and returns one number for every token in its vocabulary: the
+probability that this token comes next.</strong> That’s the entire interface.
+It has no memory, no goals, no loop. Something outside the function picks
+a token from those probabilities, appends it, and calls the function again.</p>
 </blockquote>
 <p>Everything in this book is about that one function. Part I is how it’s
 built. Part II is how it was taught. Part III is how it’s run. If you keep
@@ -247,10 +247,10 @@ the 28 commonest characters so it fits on a page):</p>
 <p>Read the <code>T</code> row: 0.78 of it goes to <code>h</code>, because the book says “The” a
 lot. Read the <code>v</code> row: 0.68 to <code>e</code>. Read the <code>␣</code> (space) row: the first
 letters of words, spread thin. The cells in the figure read a little higher
-(0.83 and 0.72) because the grid keeps only 28 characters and renormalizes
-each row over them. The numbers above are the full model’s. That grid is
-the “brain.” There is nothing else in <code>v0_bigram.py</code> that knows anything
-about English.</p>
+(0.83 and 0.72) because the grid keeps only 28 characters and rescales the
+probabilities in each row so they still add up to one. The numbers above
+are the full model’s. That grid is the “brain.” There is nothing else in
+<code>v0_bigram.py</code> that knows anything about English.</p>
 <h2 id="the-loop-lives-outside-the-model"><a class="header" href="#the-loop-lives-outside-the-model">The loop lives outside the model</a></h2>
 <p>Now make it talk. The function above returns probabilities and stops.
 Generating text takes a <em>second</em> piece of code, and keeping the two
@@ -353,9 +353,9 @@ token out. No memory, no goals, no loop.</li>
 <li>Generation is a separate loop that picks a token, appends it, and calls
 the function again. Temperature and every other “creativity” knob live in
 the picker, not the model.</li>
-<li>A counting table already has the full shape of an LLM. The difference
-between it and GPT is entirely in how the probabilities are computed and
-how the machine that computes them was filled in.</li>
+<li>A counting table already has the full shape of an LLM. The table and GPT
+differ only in how they compute the probabilities and how training fills
+in the numbers they use.</li>
 <li>The three shelves: built, taught, run. Every term you meet from here on
 goes on one of them.</li>
 </ul>

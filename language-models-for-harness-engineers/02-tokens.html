@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-da28988b.js";
+            window.path_to_searchindex_js = "searchindex-667f87b0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-cde29ecc.js"></script>
@@ -228,12 +228,13 @@ Glue the most common pair into a new token. Repeat until the vocabulary is
 the size you want. Encoding new text later means replaying those merges in
 the order they were learned. It’s the bigram counting from chapter 1,
 pointed at a different job.</p>
-<p>The one production detail worth knowing: before counting, the text is split
-into chunks (words, numbers, punctuation runs) by a regular expression, and
-merges never cross a chunk boundary. This stops the tokenizer from learning
-tokens like <code>.The</code> that glue a sentence’s end to the next one’s start. It
-also means the space <em>before</em> a word becomes part of the word’s token,
-which is why <code> strawberry</code> and <code>strawberry</code> are different tokens.</p>
+<p>One production detail is worth knowing. Before counting, the tokenizer
+uses a regular expression to split the text into chunks (words, numbers,
+runs of punctuation). Merges never cross a chunk boundary. This stops the
+tokenizer from learning tokens like <code>.The</code> that glue a sentence’s end to
+the next one’s start. It also means the space <em>before</em> a word becomes part
+of the word’s token, which is why <code> strawberry</code> and <code>strawberry</code> are
+different tokens.</p>
 <p>Train it on the harness book to a vocabulary of 512 and watch what it
 learns:</p>
 <pre><code>vocab 512: 182,219 chars -&gt; 91,972 tokens (1.98 chars/token)
@@ -289,16 +290,16 @@ its training data, text about “strawberry” was followed by text spelling
 it out. It’s being asked to count the r’s in a word it almost never sees
 spelled out letter by letter. When models get this wrong it isn’t a reasoning failure and it
 isn’t stupidity. It’s that you asked a blind person about a color, and then
-laughed at the answer. Newer models usually get it
-right anyway, because there’s now plenty of training text explaining
-exactly this, and because reasoning models (chapter 11) learn to spell the
-word out token by token first, which turns it into a problem they can see.</p>
+laughed at the answer. Newer models usually get it right anyway, because
+there’s now plenty of training text explaining exactly this. Reasoning
+models (chapter 11) also learn to spell the word out token by token first,
+which turns it into a problem they can see.</p>
 <p><strong>Why everything is priced in tokens.</strong> One token is one position in the
 sequence, and the layers do the same fixed amount of work per position:
-one pass through every layer. Attention adds a term that grows with the
-context (chapters 5 and 13 return to it), but the price still tracks the
-number of tokens, and the context window is a count of positions the
-architecture can handle. Tokens aren’t a billing abstraction someone
+one pass through every layer. Attention adds work that grows with the
+context (chapters 5 and 13 return to that cost), but the price still
+tracks the number of tokens. The context window counts how many positions
+the architecture can handle. Tokens aren’t a billing abstraction someone
 chose. They’re the unit of work.</p>
 <p><strong>The language tax.</strong> “The model is the brain” in English is six tokens. In
 Sinhala it’s thirty-five, because GPT-2’s merges were learned from mostly
@@ -308,10 +309,11 @@ times less of it fits in the context window, and the model is also <em>worse</em
 at it, because it’s learning the language from byte fragments rather than
 meaningful chunks. Modern tokenizers have grown to 100,000 to 250,000
 tokens partly to spread the merges over more languages, and the tax has
-shrunk, but it hasn’t gone away. I’ve paid this tax. Fine-tuning translation models into Sinhala and Tamil,
-the first habit you form is to tokenize a sample before estimating anything,
-because a Sinhala sentence in a mostly-English tokenizer runs several times
-the tokens of its English pair, and every one of those tokens is a byte
+shrunk, but it hasn’t gone away. I’ve paid this tax. When you fine-tune
+models to translate into Sinhala and Tamil, the first habit you form is
+to tokenize a sample before estimating anything. With a mostly-English
+tokenizer, a Sinhala sentence takes several times as many tokens as the
+same sentence in English. Every one of those Sinhala tokens is a byte
 fragment the model has to learn the language from. If you build for a
 non-English market, tokenize your real text before you estimate cost.</p>
 <p><strong>Arithmetic.</strong> <code>1234567</code> becomes <code>123</code>, <code>45</code>, <code>67</code>. The model is asked to
@@ -334,12 +336,12 @@ between documents, so the model can learn that “a document ends here and
 something unrelated begins.” Modern models have a handful more of these:
 markers for the start and end of a message, for who is speaking, for the
 start of a tool call. They’re ordinary integers to the model, but a
-correctly configured serving stack refuses to turn user text into them
-(many libraries will parse special tokens out of text unless told not to). Chapter 10 shows how
-those few reserved integers are the entire mechanism behind roles, chat
-templates and the JSON array you send to an API. Keep this fact in your
-pocket until then: <strong>the model has no concept of “user” or “system.”</strong> It
-has token 50256 and its friends.</p>
+correctly configured serving stack refuses to turn user text into them.
+Many libraries recognize special tokens in text unless you turn that
+behavior off. Chapter 10 shows how those few reserved integers are the
+entire mechanism behind roles, chat templates and the JSON array you send
+to an API. Keep this fact in your pocket until then: <strong>the model has no
+concept of “user” or “system.”</strong> It has token 50256 and its friends.</p>
 <h2 id="what-the-model-receives"><a class="header" href="#what-the-model-receives">What the model receives</a></h2>
 <p>After the tokenizer runs, the input to the function from chapter 1 is a
 list of integers, each between 0 and about 50,000 (or 200,000, for a modern
