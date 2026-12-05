@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-12-debugging-the-array"><a class="header" href="#chapter-12-debugging-the-array">Chapter 12: Debugging the Array</a></h1>
-<p><em>Harness Engineering 101, Part III — The Ecosystem.
+<p><em>Harness Engineering 101, Part III: The Ecosystem.
 <a href="./">Series index</a> · <a href="11-extending-the-body.html">Prev</a> ·
 <a href="13-reflexes-and-guardrails.html">Next: Reflexes and Guardrails</a></em></p>
 <hr>
@@ -252,7 +252,9 @@ round 13: input 86,120 | cache_read 0      ← something rewrote the prefix
 else shows it</em>. There’s no error and no behavior change; it only costs
 money. The cause could be a timestamp that crept into the system prompt, a
 tool list serialized in a different order, or some feature that “helpfully”
-edited an old message. Production harnesses watch <code>cache_read_input_tokens</code>
+edited an old message. Before you hunt, diff the two captured requests. If
+the bytes are identical, the miss happened on the provider’s side, which it
+sometimes does. Production harnesses watch <code>cache_read_input_tokens</code>
 continuously.
 <a href="https://github.com/IsuruMaduranga/one-code">One Code</a> shows the cache-hit
 rate in its status line, on the theory that you should see this number
@@ -275,8 +277,10 @@ tool result lost the signature.”</li>
 <p>This is chapter 1’s “you can edit assistant messages and the model can’t
 tell,” used as a lab technique: you can edit <em>history itself</em> and
 ask “what would you have done if the past were this instead?” (Sampling is
-random, so run the interesting cases a few times; temperature 0 tightens
-it further.) A <code>replay.py</code> that loads, optionally tweaks, and resends a
+random, so run the interesting cases a few times; temperature 0 tightens it
+further where the model lets you set it. On models that sign their thinking
+blocks, remove the thinking blocks from the request before you edit it, or
+the provider rejects it.) A <code>replay.py</code> that loads, optionally tweaks, and resends a
 captured request is thirty lines, and it converts prompt debugging from
 folklore (“try rewording it?”) into experiments.</p>
 <h2 id="fidelity-tests-pinning-the-array-in-ci"><a class="header" href="#fidelity-tests-pinning-the-array-in-ci">Fidelity tests: pinning the array in CI</a></h2>
@@ -290,8 +294,9 @@ strict, and all of them are cheap because no real model is involved:</p>
 <ul>
 <li><strong>Presence:</strong> memory injected on the first message; the reminder drained
 into the next request; the deferred tool activated after search.</li>
-<li><strong>Placement:</strong> system prompt is exactly [prompt, then tool schemas, in
-sorted order]; reminders land at the bottom (chapter 8), never the top.</li>
+<li><strong>Placement:</strong> the tool schemas are in sorted order; the system prompt is
+exactly the text you expect; reminders land at the bottom (chapter 8),
+never the top.</li>
 <li><strong>Bytes:</strong> for prefix-critical regions, assert on the exact string. The
 same request twice must produce byte-identical prefixes; a session’s
 turn-2 prefix must extend turn-1’s. This is chapter 5 as a unit test, and
@@ -299,9 +304,9 @@ it turns “someone’s refactor quietly broke caching” from a mystery into a
 red X.</li>
 </ul>
 <p>One more fidelity variant from my own work: when the goal is <em>compatibility</em>
-(One Code exists to reproduce Claude Code’s behavior on other runtimes),
-the reference is a capture of the original’s real payloads, and tests
-assert byte-equality against that. Behavior comes from the array, so
+(One Code aims to be Claude Code-compatible), you need a reference to
+compare against, and the tests assert on the assembled request block by
+block. Behavior comes from the array, so
 matching the arrays matches the behavior. That is also why capture is the
 first thing to build. It is the ground truth for every other claim about
 what your harness does.</p>
@@ -339,7 +344,7 @@ how to see it. Part IV starts with the question all this visibility was
 preparing for: the loop can now act on the real world with real
 consequences, and some of what it wants to do, it should not be allowed to
 do.</p>
-<p><em><a href="13-reflexes-and-guardrails.html">Next: Chapter 13 — Reflexes and Guardrails</a></em></p>
+<p><em><a href="13-reflexes-and-guardrails.html">Next: Chapter 13: Reflexes and Guardrails</a></em></p>
 
                     </main>
 

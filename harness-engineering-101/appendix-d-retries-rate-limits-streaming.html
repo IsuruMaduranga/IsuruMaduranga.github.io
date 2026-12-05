@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="appendix-d-retries-rate-limits-and-streaming"><a class="header" href="#appendix-d-retries-rate-limits-and-streaming">Appendix D: Retries, Rate Limits, and Streaming</a></h1>
-<p><em>Harness Engineering 101, Appendix — Advanced Topics.
+<p><em>Harness Engineering 101, Appendix: Advanced Topics.
 <a href="./">Series index</a></em></p>
 <hr>
 <p>The main series pretended two things: that <code>call_llm</code> always returns, and
@@ -250,8 +250,8 @@ the array <em>stores</em>. The model never knows, and neither does any code abov
 you nothing for tool <em>execution</em>: you must wait for
 <code>content_block_stop</code> anyway. What it buys is display: showing the user
 which tool is being called while the arguments are still arriving. Never
-execute from a partially assembled call; that is the appendix’s earlier
-rule (partial output is not output) in its sharpest form.</li>
+execute from a partially assembled call. Partial output is not output, and
+the next section comes back to that rule.</li>
 <li><strong>Streaming stops being optional as requests grow.</strong> The operational
 surprise is that providers enforce timeouts on non-streaming
 requests, and a big-context, long-output call (exactly what agents make)
@@ -296,9 +296,7 @@ retry the whole thing” the right architecture and not a waste.</p>
 <p><strong>Long requests need long timeouts, and one more distinction.</strong> A
 frontier model thinking hard over a big array can legitimately take
 minutes; a timeout tuned for REST APIs will kill healthy requests. Set
-generous ceilings (streaming helps here operationally: first-token
-latency is your health signal, and a stalled stream is distinguishable
-from a slow think). And when a request dies from <em>your</em> side, log it as
+generous ceilings, and use the stream as the liveness check described above. And when a request dies from <em>your</em> side, log it as
 such (chapter 12’s capture should record failures and retries too), or
 your debugging sessions will chase model behavior that was actually your
 socket config.</p>
@@ -330,9 +328,11 @@ def call_once(body):
         with urllib.request.urlopen(req, timeout=600) as resp:
             return json.loads(resp.read())
     except urllib.error.HTTPError as e:          # the server answered, with an error
-        after = e.headers.get("retry-after")
-        raise ApiError("http", status=e.code,
-                       retry_after=float(after) if after else None,
+        try:
+            after = float(e.headers.get("retry-after"))
+        except (TypeError, ValueError):          # no header, or an HTTP date
+            after = None
+        raise ApiError("http", status=e.code, retry_after=after,
                        body=e.read().decode(errors="replace")) from e
     except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
         raise ApiError("network", body=str(e)) from e   # dropped, refused, timed out
@@ -344,7 +344,9 @@ def call_with_retries(body, max_attempts=6):
         except ApiError as e:
             if not e.retryable or attempt == max_attempts - 1:
                 raise                            # your problem, or out of tries
-            delay = e.retry_after or min(30.0, 2 ** attempt) + random.random()
+            delay = e.retry_after                # the server's number, zero included
+            if delay is None:
+                delay = min(30.0, 2 ** attempt) + random.random()
             time.sleep(delay)
 </code></pre>
 <p><code>call_once</code> makes one POST and sorts whatever comes back (a reply, an error
@@ -384,7 +386,7 @@ half-dead socket.</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="license.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="sources.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -398,7 +400,7 @@ half-dead socket.</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="license.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="sources.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

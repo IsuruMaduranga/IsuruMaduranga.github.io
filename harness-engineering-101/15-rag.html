@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,17 +181,18 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-15-rag-was-a-harness-pattern-all-along"><a class="header" href="#chapter-15-rag-was-a-harness-pattern-all-along">Chapter 15: RAG Was a Harness Pattern All Along</a></h1>
-<p><em>Harness Engineering 101, Part IV — Trust, Domains, and Data.
+<p><em>Harness Engineering 101, Part IV: Trust, Domains, and Data.
 <a href="./">Series index</a> · <a href="14-coding-agents.html">Prev</a> ·
-<a href="16-epilogue-build-your-own.html">Next: Epilogue — Build Your Own</a></em></p>
+<a href="16-epilogue-build-your-own.html">Next: Epilogue: Build Your Own</a></em></p>
 <hr>
 <p><strong>The failure, one last time:</strong> the model doesn’t know your stuff. Chapter
 2 explained why: its knowledge is a compression of public training text,
 frozen at a cutoff. Your company wiki, your codebase, and yesterday’s
 support tickets aren’t in the weights, and (chapter 6) they’re too big to
 paste into the array whole.</p>
-<p>Around 2023 the standard answer to this got a name, an ecosystem, and a
-scary-looking body of research: <strong>RAG</strong>, Retrieval-Augmented Generation.
+<p>The standard answer got its name in <a href="https://arxiv.org/abs/2005.11401">a 2020 research paper</a>: <strong>RAG</strong>,
+Retrieval-Augmented Generation. Around 2023 it grew an ecosystem and a
+scary-looking body of research.
 Vector databases, embeddings, chunking strategies, and then the long list of
 types: naive RAG, advanced RAG, hybrid RAG, graph RAG, corrective RAG,
 self-RAG, re-ranking pipelines. There are entire conference tracks on it. If
@@ -216,7 +217,8 @@ answers, now “grounded” in text it was handed.</p>
 </code></pre>
 <p>This is chapter 6’s memory-file injection, with a search step choosing
 what to inject. There is no loop, no tools, no agent. RAG predates all of
-them; it was invented for the GPT-3.5-era chatbot, where the model got
+them; it became the standard pattern for the GPT-3.5-era chatbot, where the
+model got
 exactly one shot at the array, so the harness had to guess, up front,
 everything the model might need. Call this the <strong>push</strong> model: the body
 guesses what’s needed and stuffs it into the array.</p>
@@ -264,12 +266,12 @@ array. Apply that to documents and you have <strong>agentic retrieval</strong>: 
 up, read the results, and search again with a refined query if the first
 pass missed.</p>
 <pre class="mermaid">flowchart TD
-    subgraph push [PUSH — classic RAG]
+    subgraph push [PUSH, classic RAG]
         Q1[question] --&gt; S1[harness searches, guesses top-5]
         S1 --&gt; A1[array: chunks + question]
         A1 --&gt; M1[model answers, one shot]
     end
-    subgraph pull [PULL — agentic retrieval]
+    subgraph pull [PULL, agentic retrieval]
         Q2[question] --&gt; M2[model reasons]
         M2 --&gt;|tool: search 'refund policy'| R1[results]
         R1 --&gt; M3[model reads, refines]
@@ -336,7 +338,7 @@ you look at it this way.</li>
 <p>The epilogue puts all the pieces together by walking through the complete
 toy harness: fifteen chapters in about 300 lines of Python that you can
 run, break, and rebuild.</p>
-<p><em><a href="16-epilogue-build-your-own.html">Next: Epilogue — Build Your Own</a></em></p>
+<p><em><a href="16-epilogue-build-your-own.html">Next: Epilogue: Build Your Own</a></em></p>
 
                     </main>
 

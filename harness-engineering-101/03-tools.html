@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-3-tools-json-mapped-to-functions"><a class="header" href="#chapter-3-tools-json-mapped-to-functions">Chapter 3: Tools: JSON Mapped to Functions</a></h1>
-<p><em>Harness Engineering 101, Part I — The Wire.
+<p><em>Harness Engineering 101, Part I: The Wire.
 <a href="./">Series index</a> · <a href="02-the-brain.html">Prev</a> ·
 <a href="04-the-agent-loop.html">Next: The Agent Loop</a></em></p>
 <hr>
@@ -263,9 +263,9 @@ point of view the world answers on the user’s channel. Second, this is
 chapter 1’s loop with one new block type, and nothing about the wire
 changed.</p>
 <p>The model produces clean, schema-matching JSON because, as chapter 2
-explained, it was RL-trained on millions of tool-call examples. You are not
-parsing free text and hoping. Modern providers even guarantee the arguments
-parse as JSON. (In the GPT-3.5 days, we begged the model in the prompt to
+explained, it was RL-trained on a huge number of tool-call examples. You are
+not parsing free text and hoping. With strict mode switched on, providers
+even guarantee the arguments match your schema. (In the GPT-3.5 days, we begged the model in the prompt to
 “respond ONLY with JSON” and wrote regex fallbacks for when it apologized
 first. Function calling moved that trick into training, and that is the
 entire difference.)</p>
@@ -293,14 +293,15 @@ def execute_tool(name, args):                        # NEW: the dispatch
         if name == "run_command":
             out = subprocess.run(args["command"], shell=True,
                                  capture_output=True, text=True, timeout=60)
-            return out.stdout + out.stderr
+            status = f"\n[exit {out.returncode}]" if out.returncode else ""
+            return out.stdout + out.stderr + status      # a failure must be visible
         return f"ERROR: unknown tool {name}"
     except Exception as e:
         return f"ERROR: {e}"                         # errors go BACK to the model
 </code></pre>
 <p>And <code>call_llm</code> now sends <code>"tools": TOOLS</code> in the body. The whole patch is a
-menu and a dispatch table from names to functions. “Tool” sounds like
-infrastructure, but it is a dict lookup.</p>
+menu and a dispatch from names to functions. “Tool” sounds like
+infrastructure, but it is an <code>if</code> on a name.</p>
 <p>One detail in <code>execute_tool</code> matters more than it looks: it catches
 exceptions and returns an error <em>string</em> instead of raising. That error
 string goes back to the model as the tool result. Chapter 2 said models are
@@ -333,9 +334,9 @@ treat the human as part of that world too.</p>
 <p>The implementation renders the question, waits for input, and returns the
 answer as an ordinary tool result. That is <strong>human-in-the-loop</strong> at its
 simplest. The person is one more thing the body can consult, on the same
-wire format as the filesystem. Claude Code’s multiple-choice question
-dialogs are exactly this tool, with no special mechanism or separate
-channel. The model learned when to ask a person the same way it learned when
+wire format as the filesystem. The multiple-choice question dialogs you see
+in coding agents such as Claude Code work this way, with no special
+mechanism or separate channel. The model learned when to ask a person the same way it learned when
 to read a file.</p>
 <p>There is a second, more important place humans enter the loop: approval.
 “The model asked to run <code>rm -rf</code>; should the body obey?” That is a harness
@@ -358,8 +359,9 @@ executes the search during the request, splices the results into the
 conversation, and bills you for the tokens. The array you get back shows
 the tool round already resolved. The contract is the same, but the
 provider’s body did the work, with limbs you did not build. The tradeoff
-is control: you cannot gate, log, or modify a server-side tool call, and
-your permission system (chapter 13) never sees it. It’s convenient for
+is control: you cannot gate, log, or modify a server-side tool call while
+it runs, and your permission system (chapter 13) never sees it. The most
+you get is a limit set in the request, such as a list of allowed domains. It’s convenient for
 search; think twice before accepting it for anything that touches your
 systems.</p>
 </blockquote>
@@ -375,7 +377,7 @@ the harness.</li>
 result, and act again, without a human pressing enter between steps. That
 is the next failure. The loop that fixes it has a grand name, but it is four
 lines of code.</p>
-<p><em><a href="04-the-agent-loop.html">Next: Chapter 4 — The Agent Loop</a></em></p>
+<p><em><a href="04-the-agent-loop.html">Next: Chapter 4: The Agent Loop</a></em></p>
 
                     </main>
 

@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-6-context-is-a-budget-not-a-bag"><a class="header" href="#chapter-6-context-is-a-budget-not-a-bag">Chapter 6: Context Is a Budget, Not a Bag</a></h1>
-<p><em>Harness Engineering 101, Part II — Running Long.
+<p><em>Harness Engineering 101, Part II: Running Long.
 <a href="./">Series index</a> · <a href="05-caching.html">Prev</a> ·
 <a href="07-subagents.html">Next: Subagents</a></em></p>
 <hr>
@@ -193,7 +193,8 @@ call is rejected, and the task dies mid-flight.</p>
 <p>The hard limit is only the obvious part of the failure, because <strong>models get
 worse before they get full.</strong> Long before the window limit, an overfull
 array weakens the model’s attention. Details from the middle of a
-150,000-token conversation get missed or half-recalled. Instructions given
+150,000-token conversation get missed or half-recalled
+(<a href="https://arxiv.org/abs/2307.03172">researchers measured the same dip in the middle</a>). Instructions given
 early stop being followed. People call this <strong>context rot</strong>, and it means
 the practical budget is smaller than the advertised window. A 200,000-token
 window is not 200,000 tokens of dependable attention.</p>
@@ -217,8 +218,8 @@ So that is where cutting pays off most. These are the three cheapest wins in
 most harnesses, before any clever mechanism:</p>
 <ul>
 <li><strong>Truncate tool output at the source.</strong> No model needs 80,000 tokens of
-<code>npm install</code> output. Cap every tool result (Claude Code caps around
-30,000 characters per result, keeping head and tail); say clearly that
+<code>npm install</code> output. Cap every tool result (a cap of around 30,000
+characters is common); say clearly that
 truncation happened, so the model can ask for more if it matters.</li>
 <li><strong>Read ranges, not files.</strong> Give your <code>read_file</code> tool <code>offset</code> and
 <code>limit</code> parameters and mention them in the description. A model that can
@@ -232,8 +233,8 @@ most of chapter 15, where we look at RAG.</li>
 <p>I got truncation wrong the first time. In MI Copilot I added a layer that
 cut long tool results and said nothing about it. The model saw a cut-off
 file with no sign that anything was missing, and you can imagine how
-confused it got. What I do now, a trick I picked up from Claude Code, has
-three steps: cut the result, write the full output to a file, and give the
+confused it got. What I do now, the way Claude Code does it, has three
+steps: cut the result, write the full output to a file, and give the
 model the file path with a reminder not to read the whole thing at once.</p>
 <h2 id="compaction-forgetting-well"><a class="header" href="#compaction-forgetting-well">Compaction: forgetting well</a></h2>
 <p>Suppose the session is long anyway and the budget is nearly spent. The
@@ -242,7 +243,10 @@ with a summary of itself and continue with the space reclaimed.</p>
 <p>The mechanics are straightforward. The harness notices the array
 approaching a threshold (say 80% of the window). It asks a model, often the
 same one, in a side request: “Summarize this conversation so far: what was
-the task, what was done, what was learned, what remains.” Then it builds a
+the task, what was done, what was learned, what remains.” (Build that side
+request as the session’s last request with the instruction appended, so it
+reads the cache. A request rebuilt from scratch pays full price for the
+whole conversation one last time.) Then it builds a
 fresh array: system prompt, the summary as the opening message, plus the
 most recent few messages kept verbatim (so the model still has exact detail
 about what it was just doing), and work continues.</p>
@@ -264,9 +268,10 @@ compaction the model knows “we chose approach B” but not the detail of why A
 failed, so it sometimes re-proposes A. You can’t fix this entirely, but you
 can write the summarization prompt to preserve what your domain needs most
 (current state, decisions made, files touched, next steps, constraints
-discovered). Claude Code’s compaction prompt is quite specific about this
+discovered). Production compaction prompts are quite specific about this
 structure. “Summarize the above” is not enough. One Code’s
-<a href="https://github.com/IsuruMaduranga/one-code/blob/master/extensions/compaction/prompt.ts">compaction prompt</a>
+<a href="https://github.com/IsuruMaduranga/one-code/blob/v0.10.0/profile/text/compaction/index.ts">compaction
+prompt</a>
 is one you can read in full.</p>
 <p><strong>Compaction is a cache reset, and that is fine, because it is rare.</strong>
 Chapter 5 warned against trimming the array continuously. Compaction is the
@@ -275,9 +280,9 @@ re-read of a much smaller array, then return to append-only cached
 operation. Big rare jumps are cheaper and simpler than constant small
 trims.</p>
 <p>The user-facing version of this is Claude Code’s <code>/compact</code>, and its
-automatic equivalent near the window limit. Chapter 1’s framing still
-holds, because nothing here happens on the server. Compaction is your
-program editing its own array.</p>
+automatic equivalent near the window limit. Chapter 1’s framing still holds:
+compaction is your program editing its own array. (Providers have started to
+offer compaction on their side too. The idea is the same.)</p>
 <h2 id="memory-files-remembering-outside-the-array"><a class="header" href="#memory-files-remembering-outside-the-array">Memory files: remembering outside the array</a></h2>
 <p>Compaction protects the current session. For knowledge that should outlive
 any session, the other move is to write it to disk.</p>
@@ -297,9 +302,9 @@ loop plus one convention.</p>
 <p>Two design details from production are worth copying:</p>
 <ul>
 <li><strong>Inject memory as a user-side message, not into the system prompt.</strong>
-Claude Code sends CLAUDE.md inside the first user message, marked as
-context. The system prompt stays byte-identical across projects and
-sessions (chapter 5 explains what that buys), and role-wise it is honest:
+One Code sends the memory file inside the first user message, marked as
+context. The system prompt does not change when the memory file does
+(chapter 5 explains what that buys), and role-wise it is honest:
 this is material <em>about</em> the user’s world, on the user’s channel.</li>
 <li><strong>Memory is a budget line too.</strong> A CLAUDE.md that grows to 30,000 tokens
 is spending 15% of the window before the first word of work, on every
@@ -312,7 +317,8 @@ everything in up front.</li>
 <h2 id="the-budget-mindset"><a class="header" href="#the-budget-mindset">The budget mindset</a></h2>
 <p>Here is the accounting one more time, because parts of the next three
 chapters all draw on it. Your ~200k window is really a practical budget of
-maybe 100k of high-attention space, spent on:</p>
+maybe 100k of high-attention space (larger windows exist now, and they
+shrink the same way), spent on:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -338,7 +344,7 @@ the model fetch what it needs.</li>
 <li>Compaction replaces old rounds with a summary, and memory files keep
 knowledge on disk, outside the array.</li>
 </ul>
-<p><em><a href="07-subagents.html">Next: Chapter 7 — Subagents: Fork the Context</a></em></p>
+<p><em><a href="07-subagents.html">Next: Chapter 7: Subagents: Fork the Context</a></em></p>
 
                     </main>
 

@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-1-its-just-a-json-array"><a class="header" href="#chapter-1-its-just-a-json-array">Chapter 1: It’s Just a JSON Array</a></h1>
-<p><em>Harness Engineering 101, Part I — The Wire. <a href="./">Series index</a> ·
+<p><em>Harness Engineering 101, Part I: The Wire. <a href="./">Series index</a> ·
 <a href="02-the-brain.html">Next: The Brain</a></em></p>
 <hr>
 <p>In late 2023 I was building
@@ -208,7 +208,7 @@ this:</p>
 
 def call_llm(messages, system=""):
     body = {
-        "model": "claude-sonnet-5",
+        "model": "claude-sonnet-5-5",
         "max_tokens": 4096,
         "system": system,
         "messages": messages,
@@ -226,7 +226,9 @@ def call_llm(messages, system=""):
         return json.loads(resp.read())
 </code></pre>
 <p>The whole interface is one HTTP POST. A list of dicts goes in and a dict
-comes out, with no sockets, sessions or handshake.</p>
+comes out, with no sockets, sessions or handshake. (Model names age quickly.
+If <code>claude-sonnet-5-5</code> has been retired by the time you read this, put in a
+current name from the provider’s documentation. Nothing else changes.)</p>
 <p>The <code>messages</code> array is a transcript. Each entry has a <code>role</code> and <code>content</code>:</p>
 <pre><code class="language-json">[
   {"role": "user", "content": "What does HTTP 418 mean?"},
@@ -291,8 +293,10 @@ channel for the harness author.</li>
 harness itself use this channel to inject information mid-conversation.</li>
 <li><strong><code>assistant</code></strong>: the model’s own earlier turns. You wrote none of these,
 but you store and resend all of them. You can even edit them before
-resending, and the model can’t tell. That fact becomes a debugging tool in
-chapter 12 and a safety question in chapter 13.</li>
+resending, and the model can’t tell. (There is one exception. Newer models
+sign their thinking blocks, and the provider rejects an edit above a
+signed block. Chapter 5 comes back to it.) That fact becomes a debugging
+tool in chapter 12 and a safety question in chapter 13.</li>
 <li><strong>Tool results</strong>: the outcome of actions, which we will add in chapter 3.</li>
 </ul>
 <h2 id="content-is-blocks-not-strings"><a class="header" href="#content-is-blocks-not-strings">Content is blocks, not strings</a></h2>
@@ -318,7 +322,7 @@ cosmetic. Here is the same exchange in both:</p>
 <p><strong>Anthropic Messages API:</strong></p>
 <pre><code class="language-json">POST /v1/messages
 {
-  "model": "claude-sonnet-5",
+  "model": "claude-sonnet-5-5",
   "max_tokens": 1024,
   "system": "You are a terse assistant.",
   "messages": [
@@ -329,7 +333,7 @@ cosmetic. Here is the same exchange in both:</p>
 <p><strong>OpenAI Chat Completions:</strong></p>
 <pre><code class="language-json">POST /v1/chat/completions
 {
-  "model": "gpt-5.2",
+  "model": "gpt-6.2-sol",
   "messages": [
     {"role": "system", "content": "You are a terse assistant."},
     {"role": "user", "content": "Capital of Sri Lanka?"}
@@ -346,20 +350,22 @@ cosmetic. Here is the same exchange in both:</p>
 <tr><td>System prompt</td><td>top-level <code>system</code> field</td><td>first message, role <code>system</code></td></tr>
 <tr><td>Reply location</td><td><code>response.content</code> (list of blocks)</td><td><code>response.choices[0].message</code></td></tr>
 <tr><td>Tool results</td><td><code>tool_result</code> block in a <code>user</code> message</td><td>separate <code>tool</code> role message</td></tr>
-<tr><td>Turn rules</td><td>roles must alternate user/assistant</td><td>freeform</td></tr>
+<tr><td>Turn rules</td><td>strict: each <code>tool_use</code> must be answered by its <code>tool_result</code> in the next message</td><td>looser</td></tr>
 </tbody>
 </table>
 </div>
 <p>OpenAI’s newer Responses API reshuffles this again: <code>input</code> instead of
 <code>messages</code>, a <code>developer</code> role, and an optional server-side conversation
-store. That store is the one real departure from statelessness: the provider
-offers to keep the array for you. Gemini has its own spelling. All of them
+store. That store is a real departure from statelessness: the provider
+offers to keep the array for you. Anthropic has started to offer something
+similar. Gemini has its own spelling. All of them
 are an ordered list of role-tagged blocks that is sent whole and continued
 once.</p>
 <p>This is why “which provider” is a shallow decision for a harness. The array
 is the architecture, and the dialect is a serialization detail.
-<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>, my provider-neutral
-rebuild of Claude Code, can treat the provider as a swappable part because
+<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>, my provider-neutral,
+Claude Code-compatible coding agent, can treat the provider as a swappable
+part because
 everything above the wire format is identical.</p>
 <h2 id="the-toy-harness-v1"><a class="header" href="#the-toy-harness-v1">The toy harness, v1</a></h2>
 <p>Everything in this chapter fits in a program you can read in a minute. This
@@ -370,7 +376,7 @@ is <a href="https://github.com/IsuruMaduranga/harness-engineering-101/blob/main/
 import json, os, urllib.request
 
 API_KEY = os.environ["ANTHROPIC_API_KEY"]
-MODEL = "claude-sonnet-5"
+MODEL = "claude-sonnet-5-5"
 SYSTEM = "You are a concise assistant."
 
 def call_llm(messages):
@@ -457,7 +463,7 @@ of the same structure.</li>
 <p>Before we add any features to the harness, we should look at what sits on
 the other end of that POST, and why how it is trained explains most of its
 strange behavior.</p>
-<p><em><a href="02-the-brain.html">Next: Chapter 2 — The Brain: A Next-Token Black Box</a></em></p>
+<p><em><a href="02-the-brain.html">Next: Chapter 2: The Brain: A Next-Token Black Box</a></em></p>
 
                     </main>
 

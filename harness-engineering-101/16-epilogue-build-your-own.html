@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,7 +189,7 @@
 completion, and that everything else is a patch with a reason. To close,
 let’s walk through
 <a href="https://github.com/IsuruMaduranga/harness-engineering-101/blob/main/src/harness/harness.py"><code>harness/harness.py</code></a>:
-298 lines, zero dependencies, every patch from the series, and runnable
+317 lines, zero dependencies, every patch from the series, and runnable
 against a real model right now.</p>
 <pre><code class="language-bash">export ANTHROPIC_API_KEY=...
 python3 harness.py mysession.json
@@ -251,11 +251,14 @@ array auditable (chapter 12).</li>
 <p>Each of these exercises is a real feature from production harnesses, sized
 for an evening:</p>
 <ol>
-<li><strong>Watch the money</strong> (ch. 5). Log <code>cache_read_input_tokens</code> per round to
-a file, then deliberately break caching: add <code>time.time()</code> to the system
-prompt. Watch the vital sign flatline. Fix it, add a second
-<code>cache_control</code> breakpoint on the last message of each request, and
-measure the difference on a 20-round task.</li>
+<li><strong>Watch the money</strong> (ch. 5). Log <code>cache_read_input_tokens</code> per round to a
+file. Add a second <code>cache_control</code> breakpoint on the last message of each
+request and run a 20-round task, so the cache reads grow with the
+conversation. (A provider caches nothing below a minimum prefix size, and
+the toy’s fixed prefix is small. If the number stays at zero in the first
+rounds, that is why. The provider’s documentation gives the minimum.)
+Then deliberately break caching: add <code>time.time()</code> to the system prompt
+and watch the vital sign flatline.</li>
 <li><strong>Compaction</strong> (ch. 6). When the array’s token estimate crosses a
 threshold, side-call the model for a structured summary, rebuild
 <code>messages</code> as [summary + last 10 messages], and keep going. Then give
@@ -286,9 +289,9 @@ remembered grants (ch. 13, Appendix C), streaming for the human’s sake
 the array (ch. 12). None of these will change the skeleton. I have built
 this same shape three times at production scale: MI Copilot, the Ballerina
 copilot (WSO2 BI Copilot), and
-<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>, a from-scratch
-rebuild of Claude Code’s behavior on another runtime and the full-size
-version of the skeleton here. The skeleton you are holding is genuinely the
+<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>, a Claude
+Code-compatible agent built from scratch on another runtime, and the
+full-size version of the skeleton here. The skeleton you are holding is genuinely the
 one under all three: an array, a loop, a dispatch table, a queue, and a
 gate.</p>
 <h2 id="the-close"><a class="header" href="#the-close">The close</a></h2>

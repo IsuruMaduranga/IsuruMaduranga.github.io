@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-9-background-work-and-time"><a class="header" href="#chapter-9-background-work-and-time">Chapter 9: Background Work and Time</a></h1>
-<p><em>Harness Engineering 101, Part II — Running Long.
+<p><em>Harness Engineering 101, Part II: Running Long.
 <a href="./">Series index</a> · <a href="08-steering.html">Prev</a> ·
 <a href="10-frameworks-are-wrappers.html">Next: Frameworks Are Wrappers</a></em></p>
 <hr>
@@ -213,11 +213,14 @@ schedules, like any other process.</p>
 status, and a buffer collecting output. Three tool-visible pieces make it
 work:</p>
 <ul>
-<li>The <code>run_command</code> tool grows a <code>run_in_background</code> flag. With it set, the
+<li>The <code>run_command</code> tool grows a <code>background</code> flag. With it set, the
 tool starts the process detached and returns <em>immediately</em> with a task ID:
 <code>"started task b1 (npm run build), still running"</code>.</li>
 <li>A <code>task_output</code> tool: given an ID, return output collected so far, plus
-status. The model peeks when it has a reason to.</li>
+status. Keep it for reading output, and don’t let it become the way the
+model waits. A model that can peek at a running task will poll with it,
+which is the kitchen-timer problem again. The result should reach the
+model as a notification, as the next paragraphs show.</li>
 <li>A <code>task_stop</code> tool: kill a job that is no longer wanted.</li>
 </ul>
 <pre class="mermaid">sequenceDiagram
@@ -227,7 +230,7 @@ status. The model peeks when it has a reason to.</li>
     B-&gt;&gt;H: run_command("npm run build", background=true)
     H-&gt;&gt;P: spawn, detached
     H--&gt;&gt;B: tool_result: "task b1 started"
-    Note over B,H: loop continues — agent edits files,&lt;br/&gt;runs tests, answers the user
+    Note over B,H: loop continues while the agent edits files,&lt;br/&gt;runs tests, answers the user
     P--&gt;&gt;H: (exits, code 0, output buffered)
     H--&gt;&gt;B: next round, injected reminder:&lt;br/&gt;"task b1 finished (exit 0)"
     B-&gt;&gt;H: task_output("b1")
@@ -247,9 +250,9 @@ dict; the notification channel is the reminder queue; the “wake the brain”
 move is just <code>messages.append(...)</code> plus <code>call_llm(...)</code>, which is all a
 turn ever was.</p>
 <p>One steering detail from production looks trivial but isn’t. The harness
-should <em>block</em> the model from foreground <code>sleep</code>. Claude Code and
-<a href="https://github.com/IsuruMaduranga/one-code">One Code</a> both do this with a
-guard that rejects <code>sleep</code>-style waiting and tells the model to use
+should <em>block</em> the model from foreground <code>sleep</code>. <a href="https://github.com/IsuruMaduranga/one-code">One
+Code</a> does this, the way Claude
+Code does, with a guard that rejects <code>sleep</code>-style waiting and tells the model to use
 background tasks and notifications instead. Models poll because polling is
 what their training data does, so the harness has to make the good pattern
 the easy one. How you design a tool shapes how the model behaves.</p>
@@ -276,8 +279,8 @@ conversations.</p>
 <code>schedule_wakeup</code> tool: “nothing to do until the deploy finishes, wake me
 in 10 minutes.” The model, mid-task, <em>chooses</em> to end the turn and name the
 condition for resuming. This is the agentic version of an await: the model
-yields, the harness resumes it. Claude Code’s self-paced loop mode works
-this way: each wakeup, the model does an increment of work and schedules the
+yields, the harness resumes it. A self-paced loop mode can work this way:
+each wakeup, the model does an increment of work and schedules the
 next one, with the interval as its own judgment call (“CI takes ~8 minutes,
 so check once in 8 minutes, not sixteen times in 30 seconds”).</p>
 <p>Put plainly, chapter 4’s loop ran while <em>the model</em> had things to do, and
@@ -303,17 +306,20 @@ registry without a way to inspect and stop jobs (“what is running on my
 machine right now, stop it”) is how agents earn distrust. This previews
 chapter 13: any autonomy you grant the agent has to stay visible and
 revocable.</li>
-<li><strong>Sessions are files, again.</strong> A scheduled wake ten hours later lands in
-a process that may have restarted. Background work forces you to make the
-chapter 1 point literal: the array, the task registry, and the pending
+<li><strong>Decide what survives a restart.</strong> A scheduled wake ten hours later lands
+in a process that may have restarted. If that wake must happen, chapter
+1’s point becomes literal: the array, the task registry, and the pending
 alarms all have to live on disk, or the agent’s commitments die with the
-process.</li>
+process. The opposite choice is also sound, and it is the one I made in
+One Code: scheduled jobs belong to the running session and end with it, so
+reopening an old transcript never brings its timers back to life. Either
+way, make the choice on purpose.</li>
 </ul>
 <h2 id="the-toy-harness-note"><a class="header" href="#the-toy-harness-note">The toy harness note</a></h2>
 <p>I did not write a v5; the interesting parts are threads and bookkeeping
 rather than new concepts, and the code would double in size for one
 chapter. If you want the exercise, it is a good one: add a <code>tasks</code> dict, a
-<code>run_in_background</code> flag that wraps <code>subprocess.Popen</code> and a reader thread,
+<code>background</code> flag that wraps <code>subprocess.Popen</code> and a reader thread,
 a <code>task_output</code> tool, and a check at the top of each user turn that drains
 finished-task notices into the next message. Every piece is standard
 Python. The epilogue’s full harness includes a minimal version.</p>
@@ -329,7 +335,7 @@ triggers. Keep every job visible and killable.</li>
 <p>That finishes Part II, which covered context budgets, subagents, steering,
 and background tasks. Part III steps back to look at the broader ecosystem,
 starting with what actually sits inside agent frameworks.</p>
-<p><em><a href="10-frameworks-are-wrappers.html">Next: Chapter 10 — Every Framework Is a Wrapper Around Chapter 1</a></em></p>
+<p><em><a href="10-frameworks-are-wrappers.html">Next: Chapter 10: Every Framework Is a Wrapper Around Chapter 1</a></em></p>
 
                     </main>
 

@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-8-steering-the-running-loop"><a class="header" href="#chapter-8-steering-the-running-loop">Chapter 8: Steering the Running Loop</a></h1>
-<p><em>Harness Engineering 101, Part II — Running Long.
+<p><em>Harness Engineering 101, Part II: Running Long.
 <a href="./">Series index</a> · <a href="07-subagents.html">Prev</a> ·
 <a href="09-background-work-and-time.html">Next: Background Work and Time</a></em></p>
 <hr>
@@ -202,7 +202,8 @@ turn. In an agent running forty rounds unattended, the drift builds up. The
 harness needs a way to talk to the brain <em>while the loop runs</em>.</p>
 <p><strong>The patch:</strong> the harness writes messages into the array itself, on the
 user channel, clearly labeled as coming from the machinery rather than the
-person. Claude Code calls these <strong>system reminders</strong>, and this chapter is
+person. Coding agents such as Claude Code call these <strong>system reminders</strong>,
+and this chapter is
 about that mechanism and its most useful special case, the todo list.</p>
 <h2 id="the-injection-mechanism"><a class="header" href="#the-injection-mechanism">The injection mechanism</a></h2>
 <p>Recall that the array is just data your program owns (chapter 1), and that
@@ -250,8 +251,8 @@ needs to tell the model something goes through it. When you build a
 harness, build the queue early; you will be surprised how many features
 turn out to be “enqueue a reminder.”</p>
 <h2 id="what-production-harnesses-steer-with"><a class="header" href="#what-production-harnesses-steer-with">What production harnesses steer with</a></h2>
-<p>To keep this concrete, here are some real reminders. Claude Code injects,
-among others:</p>
+<p>To keep this concrete, here are the kinds of reminders a production coding
+agent injects:</p>
 <ul>
 <li><strong>File-change notices.</strong> A watcher detects that an open file changed on
 disk; next round, the model is told which file, and that its cached
@@ -272,8 +273,7 @@ the caching reason above.</li>
 array.</strong> That is the whole interface between the harness’s event-driven
 world and the brain’s text-only world.</p>
 <h2 id="the-todo-list-self-steering"><a class="header" href="#the-todo-list-self-steering">The todo list: self-steering</a></h2>
-<p>The most instructive reminder in production harnesses is one the model
-writes <em>to itself</em>.</p>
+<p>The most instructive reminder to study is one the model writes <em>to itself</em>.</p>
 <p>Give the agent a <code>todo_write</code> tool: “maintain your task list; update
 statuses as you work.” The tool’s implementation stores a small list in
 harness state. After each update, the harness injects the current list
@@ -286,12 +286,16 @@ subject to the same context rot as everything else. Keeping the list
 outside the model turns the plan from a fading memory into a standing
 input. Step seven no longer depends on attention reaching back to step one;
 the list is <em>right there</em>, recent and short. The same mechanism gives the
-user a live progress display for free. Those checkbox lists you see in
-Claude Code are the steering system itself, shown on screen.</p>
+user a live progress display for free. The checkbox lists you see in some
+coding agents are the steering system itself, shown on screen.</p>
 <p>I find this pattern neat and clean. The harness doesn’t make the model
-smarter here; it gives the model a <em>whiteboard</em> and keeps that whiteboard
-in view. A lot of harness
-engineering works the same way.</p>
+smarter here; it gives the model a <em>whiteboard</em> and keeps that whiteboard in
+view. A lot of harness engineering works the same way.</p>
+<p>One caution before you build it: measure whether your models use the list.
+Current frontier models often keep their plan without it. In One Code I
+ended up turning the task list off by default, because in my test sessions
+no model was using it. The pattern is still worth knowing, and it is the
+cleanest example of self-steering I have.</p>
 <h2 id="steering-the-other-brain-openais-developer-role"><a class="header" href="#steering-the-other-brain-openais-developer-role">Steering the other brain: OpenAI’s developer role</a></h2>
 <p>One more thread to connect is the <code>developer</code> role in OpenAI’s newer API,
 distinct from <code>user</code> and the now-deprecated <code>system</code> name. It carries
@@ -299,7 +303,9 @@ messages from the application author, with authority above the user’s and
 below the platform’s. If you are targeting OpenAI models, mid-conversation
 harness guidance can ride as a developer message instead of a tagged block
 inside a user message. That is the same idea this chapter built by
-convention, made an official part of the wire format.</p>
+convention, made an official part of the wire format. Anthropic has since
+added the same thing: its newer models accept <code>system</code> messages in the
+middle of a conversation, with placement rules of their own.</p>
 <p>There are two caveats, and the first is the one chapter 2 keeps insisting
 on: the roles’ authority ordering is <em>trained</em> behavior, and nothing
 enforces it. A developer message isn’t a security boundary either. Second,
@@ -342,7 +348,7 @@ is time itself. Everything so far happens <em>inside</em> one synchronous turn,
 but real work has slow builds, long test suites, and things worth checking
 every hour. The loop needs to let work outlive the turn, and the brain
 needs an alarm clock.</p>
-<p><em><a href="09-background-work-and-time.html">Next: Chapter 9 — Background Work and Time</a></em></p>
+<p><em><a href="09-background-work-and-time.html">Next: Chapter 9: Background Work and Time</a></em></p>
 
                     </main>
 

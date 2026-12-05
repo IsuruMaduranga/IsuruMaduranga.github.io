@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-11-extending-the-body-mcp-skills-deferred-loading-hooks"><a class="header" href="#chapter-11-extending-the-body-mcp-skills-deferred-loading-hooks">Chapter 11: Extending the Body: MCP, Skills, Deferred Loading, Hooks</a></h1>
-<p><em>Harness Engineering 101, Part III — The Ecosystem.
+<p><em>Harness Engineering 101, Part III: The Ecosystem.
 <a href="./">Series index</a> · <a href="10-frameworks-are-wrappers.html">Prev</a> ·
 <a href="12-debugging-the-array.html">Next: Debugging the Array</a></em></p>
 <hr>
@@ -202,7 +202,7 @@ are in the order I would teach them: MCP (someone else’s tools), skills
 (someone else’s instructions), deferred loading (tools that stay out of the
 array until needed), and hooks (someone else’s reflexes).</p>
 <h2 id="mcp-tools-from-other-processes"><a class="header" href="#mcp-tools-from-other-processes">MCP: tools from other processes</a></h2>
-<p><strong>Model Context Protocol</strong> (MCP, Anthropic 2024, now adopted across the
+<p><a href="https://modelcontextprotocol.io/"><strong>Model Context Protocol</strong></a> (MCP, Anthropic 2024, now adopted across the
 industry) standardizes one thing: how a harness discovers and calls tools
 that live in <em>another program</em>.</p>
 <p>An MCP <strong>server</strong> is a small external process (or remote service) that
@@ -279,7 +279,8 @@ matching schemas and, on providers that support it, activates them for
 subsequent requests. A hundred connected tools ride as a hundred short
 lines plus one searcher, instead of a hundred full JSON schemas.</p>
 <p>One Code carries this as its
-<a href="https://github.com/IsuruMaduranga/one-code/tree/master/extensions/tool-search"><code>tool-search</code> extension</a>:
+<a href="https://github.com/IsuruMaduranga/one-code/tree/v0.10.0/extensions/request/tool-search"><code>tool-search</code>
+extension</a>:
 a searcher tool plus the append-only activation below, if you want to read
 one wired up.</p>
 <p>There’s a wrinkle worth knowing, even if you never implement it. Once a
@@ -289,6 +290,13 @@ rounds later, and chapter 5 punishes churn in the request). So deferred
 loading only ever adds schemas to the array and never swaps one out.
 Caching makes activation a one-way operation, because removing a schema
 later would break the prefix.</p>
+<p>You may have noticed a conflict with chapter 5, which said that changing the
+tool list loses the cache. Both are true, and the provider decides which one
+you get. With native support, you declare the deferred tools up front and
+mark them as deferred. They stay outside the cached prefix until a reference
+in the conversation activates one, so a load costs only the reference.
+Without that support, loading a tool rewrites the tool list, and the next
+request pays for the whole prefix again.</p>
 <p>MCP, skills, and deferred loading all use the same pattern at three levels
 (tools, instructions, and schemas): <strong>keep a short index in the array, keep
 the detail outside it, and fetch the detail only when needed.</strong></p>
@@ -304,10 +312,12 @@ the turn ends, when the session starts, and so on. At each event, the
 harness runs the script and hands it a JSON description of what’s happening
 on stdin. Its exit code and output can do one of three things: <em>observe</em>
 (log it), <em>augment</em> (add a message, injected as chapter 8 steering), or
-<em>veto</em> (block the tool call and tell the model why).</p>
+<em>veto</em> (block the tool call and tell the model why). Some hook protocols go
+one step further and let a hook rewrite the tool’s input.</p>
 <p>Hooks matter even when you could ask the model to do the same thing,
 because the model is probabilistic. “Always run the formatter after
-editing” as a system-prompt instruction happens 97% of the time; as an
+editing” as a system-prompt instruction happens most of the time, say 97%;
+as an
 after-edit hook, it happens 100% of the time, because it is code bound to
 an event instead of a request to a brain.
 Hooks are how users install <em>guarantees</em>: policy (“block any tool call
@@ -343,7 +353,7 @@ every time.</li>
 reflexes. That sharpens a question that has been building since chapter 5.
 With all these moving parts assembling every request, do you actually know
 what your model is seeing? The next chapter shows how to look.</p>
-<p><em><a href="12-debugging-the-array.html">Next: Chapter 12 — Debugging the Array</a></em></p>
+<p><em><a href="12-debugging-the-array.html">Next: Chapter 12: Debugging the Array</a></em></p>
 
                     </main>
 

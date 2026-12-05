@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-a8dbda90.js";
+            window.path_to_searchindex_js = "searchindex-52336969.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9a291a95.js"></script>
+        <script src="toc-74aac8dd.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chapter-7-subagents-fork-the-context"><a class="header" href="#chapter-7-subagents-fork-the-context">Chapter 7: Subagents: Fork the Context</a></h1>
-<p><em>Harness Engineering 101, Part II — Running Long.
+<p><em>Harness Engineering 101, Part II: Running Long.
 <a href="./">Series index</a> · <a href="06-context-is-a-budget.html">Prev</a> ·
 <a href="08-steering.html">Next: Steering</a></em></p>
 <hr>
@@ -215,13 +215,13 @@ then it’s thrown away. The parent pays real money for the child’s tokens
 <em>attention</em> clean. The cost doesn’t go down. What you save is working
 memory, which by chapter 6’s argument is the scarcer resource.</p>
 <pre class="mermaid">flowchart TD
-    subgraph parent [main agent's array — stays clean]
+    subgraph parent [parent array: clean]
         P1[task, plan, decisions] --&gt; P2["tool_use: agent('find the retry logic')"]
         P2 --&gt; P3["tool_result: 'Retries live in src/net/backoff.ts,&lt;br/&gt;exponential, used by fetchWithRetry...'"]
         P3 --&gt; P4[work continues, 200 tokens heavier]
     end
     P2 -.spawns.-&gt; C
-    subgraph C [subagent's array — disposable]
+    subgraph C [child array: disposable]
         C1[fresh array: instructions + the one task]
         C1 --&gt; C2[30 rounds of grep/read/grep...]
         C2 --&gt; C3[final text answer]
@@ -262,8 +262,8 @@ thousands of lines of output, and the part worth keeping is one table.</li>
 steps.” (Web pages are the worst context polluters of all.)</li>
 <li><strong>Parallel independent chunks.</strong> To review five files for the same issue,
 you run five subagents and get five clean summaries. They can run
-concurrently, because each has its own array. Once subagents exist, you
-get fan-out for free.</li>
+concurrently, because each has its own array. Once subagents exist,
+fan-out needs no new machinery.</li>
 </ul>
 <p>Poor delegation targets:</p>
 <ul>
@@ -328,8 +328,10 @@ chapter 9’s background tasks.</li>
 <li><strong>A fork variant.</strong> One special child type starts with a <em>copy</em> of the
 parent’s array instead of an empty one, so it has the full context but is
 still thrown away when it finishes. It’s useful when the task needs
-everything the parent knows, but it costs the entire context re-read that
-a fresh child avoids. Both exist because each solves a different problem:
+everything the parent knows, but the child has to read the parent’s whole
+context. Build the fork’s request from the parent’s last request, byte for
+byte, and that read comes from the cache. Build it any other way and you
+pay full price for all of it. Both exist because each solves a different problem:
 fresh children save context budget, while forked children keep the
 parent’s context.</li>
 </ul>
@@ -344,10 +346,11 @@ and report back, and it started editing files. My task never said “read
 only,” and the subagent had an edit tool, so it used it. Now an exploration
 subagent gets a task that says what it must not touch, and a toolset with
 no write tools in it.</p>
-<p>One Code’s <a href="https://github.com/IsuruMaduranga/one-code/tree/master/extensions/subagents">subagents extension</a>
+<p>One Code’s <a href="https://github.com/IsuruMaduranga/one-code/tree/v0.10.0/extensions/agents/subagents">subagents
+extension</a>
 is this chapter at production size: the same recursive loop, with a live
-panel for the running children, a model you can pick per task, and a
-worktree per child.</p>
+panel for the running children, a model you can pick per task, and an
+optional worktree per child.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>A subagent runs the agent loop on a fresh array, and only its final report
@@ -361,7 +364,7 @@ task like a ticket for a contractor.</li>
 up in long sessions: the model drifts off course, forgets standing rules, or
 misses changes in the world. The harness needs a way to nudge a running loop
 without breaking chapter 5’s caching rules.</p>
-<p><em><a href="08-steering.html">Next: Chapter 8 — Steering the Running Loop</a></em></p>
+<p><em><a href="08-steering.html">Next: Chapter 8: Steering the Running Loop</a></em></p>
 
                     </main>
 
