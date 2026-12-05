@@ -1,0 +1,6 @@
+blocks,passes,block_applications,params,best_val,best_step,cache_floats_per_token,train_seconds
+4,1,4,809216,3.4777,600,512,66
+1,1,1,263936,3.4524,700,128,20
+1,4,4,263936,3.4266,800,512,63
+2,2,4,445696,3.4576,600,512,66
+4,2,8,809216,3.4629,600,1024,125
