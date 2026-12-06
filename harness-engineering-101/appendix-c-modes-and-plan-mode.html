@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -188,8 +188,8 @@
 fatigue: a session-level dial the user sets, from “ask me about
 everything” to “run free.” This appendix looks closer at modes as a
 mechanism, and at the one mode interesting enough to deserve its own
-essay: plan mode. It sits in the appendix because the specifics are
-coding-agent-shaped; the underlying idea (the body has operating states)
+essay: plan mode. It sits in the appendix because the details are specific
+to coding agents. The underlying idea (the body has operating states)
 transfers anywhere, but the worked example is code.</p>
 <h2 id="a-mode-is-a-body-state-not-a-brain-state"><a class="header" href="#a-mode-is-a-body-state-not-a-brain-state">A mode is a body state, not a brain state</a></h2>
 <p>The defining property is that <strong>a mode changes what the harness will do,
@@ -209,18 +209,18 @@ coding agent:</p>
 </tbody>
 </table>
 </div>
-<p>The implementation is exactly where you would put it: the gate from
-chapter 13 takes the mode as an input. Three engineering notes make modes
-work in practice:</p>
+<p>The implementation is where you would put it: the gate from chapter 13
+takes the mode as an input. Three engineering notes make modes work in
+practice:</p>
 <ul>
 <li><strong>The brain must be told, on the body’s channel.</strong> A mode switch
 mid-session becomes a steering reminder (chapter 8): “the user switched
-to plan mode; do not modify anything until further notice.” It is not a
-system prompt edit, for chapter 5’s caching reason. But remember chapter
-13’s hierarchy: the reminder is <em>advice</em> so the model behaves sensibly;
-the gate is the <em>enforcement</em>. You always need both. A mode that exists
-only in the prompt is a suggestion; a mode that exists only in the gate
-is a source of baffling refusals.</li>
+to plan mode; do not modify anything until further notice.” The harness
+does not edit the system prompt, for the caching reason in chapter 5. But
+remember chapter 13’s hierarchy: the reminder is <em>advice</em> so the model
+behaves sensibly; the gate is the <em>enforcement</em>. You always need both. A
+mode that exists only in the prompt is a suggestion; a mode that exists
+only in the gate causes confusing refusals.</li>
 <li><strong>Switching must be one keystroke.</strong> Modes fight approval fatigue only
 if changing them is cheaper than clicking “yes” repeatedly
 (Claude Code cycles modes on a single hotkey). A buried setting becomes
@@ -230,8 +230,8 @@ the task at hand.</li>
 per project (chapter 13’s rule). A repository can ship “this project
 defaults to ask” the same way it ships a linter config. But watch the
 trust question: config that <em>grants</em> autonomy is config an attacker can
-commit. So production harnesses refuse to read permission grants from repo
-files, or gate them behind user confirmation.</li>
+commit. So production harnesses refuse to read permission grants from
+repo files, or require the user to confirm them.</li>
 </ul>
 <h2 id="plan-mode-approve-the-intention-not-the-keystrokes"><a class="header" href="#plan-mode-approve-the-intention-not-the-keystrokes">Plan mode: approve the intention, not the keystrokes</a></h2>
 <p>The dial above trades safety against interruptions action by action. Plan
@@ -242,8 +242,8 @@ read-only state. The agent explores freely (reads, searches and subagents
 are all safe), then produces a <em>plan</em>: the files it will change, the
 approach, the risks. The plan is presented as a document. The human
 reviews and approves <em>it</em>, once. Then the body switches to an execution
-mode, and the loop carries the plan out, usually with edit-level prompts
-waved through because the intention was already reviewed.</p>
+mode, and the loop carries the plan out. Usually the gate lets edits
+through without asking, because the human already reviewed the intention.</p>
 <p>Plan mode is useful for four reasons:</p>
 <ul>
 <li><strong>Humans are better at judging plans than diffs at 40 actions per
@@ -263,14 +263,14 @@ reminder that execution keeps coming back to. Drift from an approved plan
 is also <em>detectable</em>: a hook or reflex can flag “editing a file the plan
 never mentioned.”</li>
 <li><strong>Interruption becomes cheap.</strong> Approve-then-execute has a natural
-checkpoint: rejecting the plan costs nothing, versus unwinding a
+checkpoint: rejecting the plan costs nothing compared to undoing a
 half-applied change. In the transaction terms of Appendix B, plan mode
 makes the intention itself the first transaction.</li>
 </ul>
-<p>The failure mode to design against is <strong>plan-and-forget</strong>. A plan approved
-against the codebase as it was ten minutes ago can be invalidated by the
-world (a teammate’s push, a failing dependency install). Execution still
-needs chapter 13’s reflexes live: the plan authorizes intent, not stale
+<p>The failure mode to design against is <strong>plan-and-forget</strong>. The world can
+invalidate a plan approved against the codebase ten minutes ago (a
+teammate’s push, a failing dependency install). Execution still needs
+chapter 13’s reflexes live: the plan authorizes intent, not stale
 assumptions. Production plan modes re-verify as they go, and treat “the
 plan no longer matches reality” as a stop-and-replan event, not something
 to push past.</p>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -196,9 +196,9 @@ carry one sentence of value.</p>
 conclusion. That is a <strong>subagent</strong>, and I want to define it precisely,
 because the industry makes it sound like distributed systems:</p>
 <blockquote>
-<p>A subagent is a second agent loop, run with a fresh, empty array,
-given one task, whose final answer is returned to the main loop as a tool
-result. Then its array is thrown away.</p>
+<p>A subagent is a second agent loop that runs on a fresh, empty array with
+one task and returns its final answer to the main loop as a tool result.
+Then its array is thrown away.</p>
 </blockquote>
 <p>So a subagent is chapter 4’s loop, called as a function.</p>
 <h2 id="subagents-are-a-context-tool-not-an-org-chart"><a class="header" href="#subagents-are-a-context-tool-not-an-org-chart">Subagents are a context tool, not an org chart</a></h2>
@@ -241,7 +241,7 @@ model is weak. It’s like sending a colleague into a room with no briefing.</p>
 searching never enter the parent’s array. This is the entire point, but it
 also means that if the child’s answer is wrong, the parent has no
 transcript to check. Because of that, good harnesses let you inspect child
-transcripts out-of-band (chapter 12), and good parents ask for evidence in
+transcripts separately (chapter 12), and good parents ask for evidence in
 the report (“cite file paths and line numbers”).</p>
 <p><strong>Results return on the tool channel.</strong> To the parent, <code>agent</code> is just
 another tool that sends a request out and gets a result back. Everything
@@ -249,12 +249,12 @@ from chapter 3 applies,
 including error handling. A subagent that fails should fail loudly in its
 tool result.</p>
 <h2 id="what-to-delegate"><a class="header" href="#what-to-delegate">What to delegate</a></h2>
-<p>From a context-budget view, the rule is simple: delegate work whose
-intermediate volume is high and final summary is small.</p>
+<p>From a context-budget view, the rule is simple: delegate work that uses a
+lot of tokens along the way and returns a short summary.</p>
 <p>Good delegation targets:</p>
 <ul>
 <li><strong>Search and exploration.</strong> “Find where X happens” means huge
-intermediate reads for a one-line answer. This is the canonical case, and
+intermediate reads for a one-line answer. This is the classic case, and
 it is why Claude Code ships a read-only Explore agent.</li>
 <li><strong>Verification.</strong> “Run the test suite and summarize failures” produces
 thousands of lines of output, and the part worth keeping is one table.</li>
@@ -263,7 +263,7 @@ steps.” (Web pages are the worst context polluters of all.)</li>
 <li><strong>Parallel independent chunks.</strong> To review five files for the same issue,
 you run five subagents and get five clean summaries. They can run
 concurrently, because each has its own array. Once subagents exist,
-fan-out needs no new machinery.</li>
+fan-out (running several tasks in parallel) needs no new machinery.</li>
 </ul>
 <p>Poor delegation targets:</p>
 <ul>
@@ -271,7 +271,7 @@ fan-out needs no new machinery.</li>
 parent’s context by design. “Continue implementing the feature” delegates
 the one thing that cannot be summarized into a task string.</li>
 <li><strong>Tiny lookups.</strong> Spawning a loop costs several API round trips. If one
-grep answers it, run one grep in the main loop.</li>
+grep answers the question, run one grep in the main loop.</li>
 <li><strong>Long chains of dependent edits.</strong> Each handoff loses context.
 Multi-agent systems fail when they go deep, and real-world experience
 keeps landing on one coordinator with shallow, disposable workers instead
@@ -301,11 +301,11 @@ def run_subagent(task):
                           system=SUB_SYSTEM, quiet=True)
     return final_text or "(subagent returned no answer)"   # only this survives
 </code></pre>
-<p>The parent’s <code>execute_tool</code> gains one branch: <code>if name == "agent": return run_subagent(args["task"])</code>. The child gets the read-and-run tools but <em>not</em>
-the <code>agent</code> tool itself (no grandchildren, because recursion is where toy
-budgets run out), and a system prompt telling it to end with a report.
-With about twenty new lines, the program can now delegate work to keep its
-main context clean.</p>
+<p>The parent’s <code>execute_tool</code> gains one branch: <code>if name == "agent": return run_subagent(args["task"])</code>. The child gets the read-and-run tools and a
+system prompt telling it to end with a report. It does <em>not</em> get the <code>agent</code>
+tool itself (no grandchildren, because recursion is where toy budgets run
+out). With about twenty new lines, the program can now delegate work to keep
+its main context clean.</p>
 <p>Try it: give v4 a question that requires reading many files, and watch the
 parent’s array stay small while the child grinds. Then print
 <code>len(json.dumps(messages))</code> for both arrays and see the trade directly.</p>
@@ -323,17 +323,17 @@ model; a cheaper model does it fine. Model routing is Appendix A.</li>
 <li><strong>Background execution.</strong> The parent should not block for minutes on a
 slow child. Making children asynchronous is chapter 9’s machinery.</li>
 <li><strong>Messaging a running child.</strong> Some harnesses let the parent send
-follow-ups to a child that stays resident, which begins to blur into
+follow-ups to a child that stays running, which begins to blur into
 chapter 9’s background tasks.</li>
 <li><strong>A fork variant.</strong> One special child type starts with a <em>copy</em> of the
 parent’s array instead of an empty one, so it has the full context but is
 still thrown away when it finishes. It’s useful when the task needs
 everything the parent knows, but the child has to read the parent’s whole
 context. Build the fork’s request from the parent’s last request, byte for
-byte, and that read comes from the cache. Build it any other way and you
-pay full price for all of it. Both exist because each solves a different problem:
-fresh children save context budget, while forked children keep the
-parent’s context.</li>
+byte, and that read comes from the cache. Build the request any other way
+and you pay full price for the whole context. Both exist because each
+solves a different problem: fresh children save context budget, while
+forked children keep the parent’s context.</li>
 </ul>
 <p>One habit from this chapter carries over to any harness. When you (a human)
 write a subagent task, or a tool description for the <code>agent</code> tool, write it
@@ -350,7 +350,7 @@ no write tools in it.</p>
 extension</a>
 is this chapter at production size: the same recursive loop, with a live
 panel for the running children, a model you can pick per task, and an
-optional worktree per child.</p>
+optional worktree (a separate copy of the codebase) per child.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>A subagent runs the agent loop on a fresh array, and only its final report

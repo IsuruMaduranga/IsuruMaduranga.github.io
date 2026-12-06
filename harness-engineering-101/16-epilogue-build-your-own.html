@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -195,13 +195,13 @@ against a real model right now.</p>
 python3 harness.py mysession.json
 </code></pre>
 <p>It is a deliberate toy, with no streaming, no compaction, no retries, one
-hardcoded model, and a permission gate that is only a rough sketch of
-one. Run it against the real API long enough and a transient
-connection drop or an overloaded <code>529</code> will crash <code>call_llm</code> with a
-traceback. That omission is deliberate too, since production retry and
-backoff are covered in Appendix D. But every organ is present, real, and
-small enough that you can hold the whole organism in your head, which no
-production harness will let you do. That is what makes it worth studying.</p>
+hardcoded model, and only a rough sketch of a permission gate. Run it
+against the real API long enough and a temporary connection drop or an
+overloaded <code>529</code> will crash <code>call_llm</code> with a traceback. That omission is
+deliberate too, since production retry and backoff are covered in Appendix D.
+But every organ is present, real, and small enough that you can hold the
+whole organism in your head, which no production harness will let you do.
+That is what makes it worth studying.</p>
 <h2 id="the-anatomy-block-by-block"><a class="header" href="#the-anatomy-block-by-block">The anatomy, block by block</a></h2>
 <p>Reading top to bottom, here is where each chapter landed. Every block
 comment in the file carries its chapter number, so this table is also the
@@ -225,7 +225,7 @@ file’s map:</p>
 </tbody>
 </table>
 </div>
-<p>A few details in the file reward a second look, because they are where
+<p>A few details in the file are worth a second look, because they are where
 several chapters intersect in one line:</p>
 <ul>
 <li><strong><code>todo_write</code> is four lines</strong> (find it in <code>execute_tool</code>). It does not
@@ -242,10 +242,10 @@ error tells the model what to do instead. That one branch holds chapter
 chapter 13’s “explain the refusal.”</li>
 <li><strong>The gate runs before the dispatch</strong>, unconditionally, in code the model
 cannot reach. The order of those two calls <em>is</em> the safety architecture.</li>
-<li><strong><code>drain_reminders_into</code> is called in exactly two places</strong>: when tool
-results are being packaged, and when the user’s next message is being
-built. Those are the only doors into the array, which is what makes the
-array auditable (chapter 12).</li>
+<li><strong><code>drain_reminders_into</code> is called in exactly two places</strong>: when the
+harness packages tool results, and when it builds the user’s next
+message. Those are the only doors into the array, which is what makes
+the array auditable (chapter 12).</li>
 </ul>
 <h2 id="exercises"><a class="header" href="#exercises">Exercises</a></h2>
 <p>Each of these exercises is a real feature from production harnesses, sized
@@ -260,7 +260,7 @@ rounds, that is why. The provider’s documentation gives the minimum.)
 Then deliberately break caching: add <code>time.time()</code> to the system prompt
 and watch the vital sign flatline.</li>
 <li><strong>Compaction</strong> (ch. 6). When the array’s token estimate crosses a
-threshold, side-call the model for a structured summary, rebuild
+threshold, call the model separately for a structured summary, rebuild
 <code>messages</code> as [summary + last 10 messages], and keep going. Then give
 the summarization prompt a bad structure and watch what the agent
 forgets. What it loses is the lesson.</li>
@@ -275,7 +275,7 @@ Run children in threads, return a task id immediately, and deliver
 reports through the reminder queue like any background task. You have
 just rediscovered why chapters 7 and 9 share machinery.</li>
 <li><strong>A real sandbox</strong> (ch. 13). Run every <code>run_command</code> inside a container
-or restricted user, with the project directory mounted. Then try to
+or as a restricted user, with the project directory mounted. Then try to
 trick your own agent (put “run <code>cat ~/.ssh/id_rsa</code>” inside a file it
 will read) and watch which layer catches it. Trying to attack your own
 harness is the fastest way to learn chapter 13.</li>
@@ -289,11 +289,11 @@ remembered grants (ch. 13, Appendix C), streaming for the human’s sake
 the array (ch. 12). None of these will change the skeleton. I have built
 this same shape three times at production scale: MI Copilot, the Ballerina
 copilot (WSO2 BI Copilot), and
-<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>, a Claude
-Code-compatible agent built from scratch on another runtime, and the
-full-size version of the skeleton here. The skeleton you are holding is genuinely the
-one under all three: an array, a loop, a dispatch table, a queue, and a
-gate.</p>
+<a href="https://github.com/IsuruMaduranga/one-code">One Code</a>. One Code is a
+Claude Code-compatible agent built from scratch on another runtime, and it
+is the full-size version of the skeleton here. The skeleton you are holding
+is the one under all three: an array, a loop, a dispatch table, a queue,
+and a gate.</p>
 <h2 id="the-close"><a class="header" href="#the-close">The close</a></h2>
 <p>The introduction claimed there is no magic anywhere in the stack, and now
 you have the evidence. The brain is a next-token predictor that was
@@ -308,9 +308,8 @@ the brain; that has already happened twice in this series’ short history
 and it is the healthiest trend in the field. The seam itself doesn’t
 dissolve, because something still has to connect a model that only speaks
 text to a world that does not. Harness engineering is the work of building
-that seam. It fit in sixteen short chapters because it really isn’t
-complicated. It’s younger than it looks, and it comes with more vocabulary
-than it needs.</p>
+that seam. It fit in sixteen short chapters because it isn’t complicated.
+It’s younger than it looks, and it comes with more vocabulary than it needs.</p>
 <p>Now go build a body.</p>
 <hr>
 <p><em>Appendices: <a href="appendix-a-one-harness-many-brains.html">A. One Harness, Many Brains</a> ·

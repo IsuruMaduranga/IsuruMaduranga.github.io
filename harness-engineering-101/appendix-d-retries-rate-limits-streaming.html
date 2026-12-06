@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -212,11 +212,10 @@ difference between a demo and a service.</p>
 failures. Retrying a 529 is correct; retrying a 400 is a loop that burns
 budget and buries the real error. Your wrapper should distinguish them on
 day one.</p>
-<p>The standard mechanics are the same as for any API client, so briefly:
-exponential backoff with jitter (1s, 2s, 4s…, randomized so parallel
-subagents don’t stampede in sync), honor <code>retry-after</code> when present, cap
-total attempts, and report the <em>last real error</em> when giving up, not
-“retries exhausted.”</p>
+<p>The standard mechanics are the same as for any API client: use exponential
+backoff with jitter (1s, 2s, 4s…, randomized so parallel subagents don’t
+stampede in sync), honor <code>retry-after</code> when present, and cap total attempts.
+When you give up, report the <em>last real error</em>, not “retries exhausted.”</p>
 <h2 id="how-streaming-actually-works"><a class="header" href="#how-streaming-actually-works">How streaming actually works</a></h2>
 <p>Chapter 1’s sidebar noted that streaming only changes presentation. Here is
 how it works on the wire.</p>
@@ -242,7 +241,7 @@ as if streaming never happened. That is the precise sense in which
 streaming is presentation: it changes how the reply <em>travels</em>, not what
 the array <em>stores</em>. The model never knows, and neither does any code above
 <code>call_llm</code>.</p>
-<p>Two wrinkles worth knowing before you meet them:</p>
+<p>Two complications to know before you meet them:</p>
 <ul>
 <li><strong>Tool calls stream too, as partial JSON.</strong> The arguments of a
 <code>tool_use</code> block arrive as string fragments (<code>{"pa</code>, <code>th": "ma</code>,
@@ -252,20 +251,19 @@ you nothing for tool <em>execution</em>: you must wait for
 which tool is being called while the arguments are still arriving. Never
 execute from a partially assembled call. Partial output is not output, and
 the next section comes back to that rule.</li>
-<li><strong>Streaming stops being optional as requests grow.</strong> The operational
-surprise is that providers enforce timeouts on non-streaming
-requests, and a big-context, long-output call (exactly what agents make)
-can exceed them. Anthropic requires streaming for large <code>max_tokens</code>
-values, and SDKs quietly stream under the hood for long calls. So a
-production harness ends up streaming <em>everything</em> and accumulating,
-even when no UI wants the deltas. The toy harness gets away without it
-only because its outputs are modest.</li>
+<li><strong>Streaming stops being optional as requests grow.</strong> Providers enforce
+timeouts on non-streaming requests, and a call with a big context and a
+long output (the kind agents make) can exceed those timeouts. Anthropic
+requires streaming for large <code>max_tokens</code> values, and SDKs stream under
+the hood for long calls. So a production harness ends up streaming
+<em>everything</em> and accumulating, even when no UI wants the deltas. The toy
+harness gets away without it only because its outputs are modest.</li>
 </ul>
-<p>The engineering reason to stream even a headless call is that first-token
-latency becomes your health signal. A stream that has produced nothing
-for 60 seconds is distinguishable from a model thinking hard (thinking
-deltas and fine-grained events keep arriving); one connection carries both
-the answer and the liveness check.</p>
+<p>Even for a headless call (one with no UI), streaming gives you a health
+signal: how long the first token takes to arrive. A stream that
+has produced nothing for 60 seconds is distinguishable from a model thinking hard
+(thinking deltas and fine-grained events keep arriving); one connection
+carries both the answer and the liveness check.</p>
 <h2 id="whats-llm-specific"><a class="header" href="#whats-llm-specific">What’s LLM-specific</a></h2>
 <p>Four things make LLM APIs different from ordinary HTTP services:</p>
 <p><strong>Retries are only safe because the API is stateless.</strong> Chapter 1’s
@@ -277,22 +275,22 @@ retry returned a duplicate-looking reply. Retry at the <code>call_llm</code> lay
 below the loop, never by re-running a whole round.</p>
 <p><strong>Rate limits are measured in tokens, not requests.</strong> Providers meter
 tokens per minute (input and output separately), so an agent with a fat
-array exhausts limits at a <em>request rate that looks tiny</em>. This couples
-Appendix D to chapter 6: context bloat shows up as 429s. It also means
-parallel fan-out (chapter 7) multiplies the pressure by array size. So
-production harnesses cap concurrency and share a token budget above the
-subagent spawner, as well as backing off below it.</p>
+array exhausts limits at a <em>request rate that looks tiny</em>. Counting tokens
+instead of requests connects Appendix D to chapter 6: context bloat shows
+up as 429s. It also means parallel fan-out (chapter 7) multiplies the
+pressure by array size. So production harnesses cap concurrency and share a
+token budget above the subagent spawner, as well as backing off below it.</p>
 <p><strong>A streaming failure is a <em>mid-reply</em> failure.</strong> The chapter 1 sidebar
-deferred exactly one real problem: with <code>"stream": true</code>, the connection
-can die after you have received half an answer, or half a tool call.
-The rule that keeps this simple is that partial output is not output.
-Treat a broken stream as a failed request. Discard the fragment, and never
-append it to the array as if the model said it. (Executing a truncated
-tool call “best effort” is chapter 13’s worst case, caused by plumbing.)
-Then retry the whole call. Providers make this affordable: on a retry, the
-prefix you already sent is cache-hit (chapter 5), so re-asking costs a
-fraction of the original. Statelessness plus caching is what makes “just
-retry the whole thing” the right architecture and not a waste.</p>
+deferred one real problem: with <code>"stream": true</code>, the connection can die
+after you have received half an answer, or half a tool call. The rule that
+keeps this simple is that partial output is not output. Treat a broken
+stream as a failed request. Discard the fragment, and never append it to
+the array as if the model said it. (Executing a truncated tool call “best
+effort” is chapter 13’s worst case, caused by plumbing.) Then retry the
+whole call. Providers make this affordable: on a retry, the prefix you
+already sent hits the cache (chapter 5), so re-asking costs a fraction of
+the original. Statelessness plus caching is what makes “just retry the
+whole thing” the right architecture and not a waste.</p>
 <p><strong>Long requests need long timeouts, and one more distinction.</strong> A
 frontier model thinking hard over a big array can legitimately take
 minutes; a timeout tuned for REST APIs will kill healthy requests. Set
@@ -306,7 +304,7 @@ epilogue, with one thing different: the line that used to open the connection
 now calls a version that retries. The full runnable file is
 <a href="https://github.com/IsuruMaduranga/harness-engineering-101/blob/main/src/harness/appendix-d/harness.py"><code>harness/appendix-d/harness.py</code></a>, and you run
 it exactly like before (<code>python3 harness.py</code>). The difference is that it no
-longer crashes on a transient network error. Two small functions do the
+longer crashes on a temporary network error. Two small functions do the
 work:</p>
 <pre><code class="language-python">RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504, 529}
 
@@ -352,14 +350,14 @@ def call_with_retries(body, max_attempts=6):
 <p><code>call_once</code> makes one POST and sorts whatever comes back (a reply, an error
 status, or a dead socket) into either the JSON you wanted or one <code>ApiError</code>
 tagged “try again” or “give up”. <code>call_with_retries</code> runs it in a loop and
-only retries the ones worth retrying. Inside the harness, <code>call_llm</code> still
+only retries the errors worth retrying. Inside the harness, <code>call_llm</code> still
 builds the body, sets the cache breakpoint, and prints the usage line; its one
 network call is now <code>call_with_retries(body)</code> instead of a bare <code>urlopen</code>.</p>
 <p>Two lines are easy to get wrong, and the first is <code>retryable</code>. A network
-drop, or one of the <code>RETRYABLE_STATUS</code> codes, is worth another go; a 400 or
-a 401 is your bug or your key, so it raises on the first try instead of
-wasting five attempts and hiding the real error. The second is the <code>except</code>
-line: it catches <code>http.client.HTTPException</code>, not only
+drop, or one of the <code>RETRYABLE_STATUS</code> codes, is worth another try; a 400 or
+a 401 is your bug or your key, so the wrapper raises on the first try
+instead of wasting five attempts and hiding the real error. The second is
+the <code>except</code> line: it catches <code>http.client.HTTPException</code>, not only
 <code>urllib.error.URLError</code>. The most common real drop (<code>RemoteDisconnected</code> in
 the middle of a reply) is an <code>HTTPException</code>, not a <code>URLError</code>, so catching
 only <code>URLError</code> misses the crash you wrote the retry loop to handle.</p>

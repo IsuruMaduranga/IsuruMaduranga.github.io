@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -211,19 +211,18 @@ to this loop.</p>
 <p>The loop looks too simple to produce the behavior you have seen from coding
 agents: exploring a codebase, forming a plan, hitting an error, changing
 approach, finishing the job. But recall from chapter 2 that the model was
-RL-trained on exactly this pattern of multi-step work: observe the result,
-decide the next step. The intelligence is in the brain, and the loop’s job
-is to keep feeding results back so that trained behavior can run.</p>
-<p>This is worth remembering, because it tells you where effort pays off. When
-an agent performs badly, beginners add orchestration: hardcoded step
-sequences, planner modules, state machines around the model. Usually the
-better fix is in the array: clearer tool descriptions, better error
-messages, the right context. The loop rarely needs to be smarter, but the
-messages do need to be better. (Chapter 10 returns to this when we look at
-frameworks.)</p>
+RL-trained on this pattern of multi-step work: observe the result, decide
+the next step. The intelligence is in the brain, and the loop’s job is to
+keep feeding results back so that trained behavior can run.</p>
+<p>That split between brain and loop tells you where effort pays off. When an
+agent performs badly, beginners add orchestration: hardcoded step sequences,
+planner modules, state machines around the model. Usually the better fix is
+in the array: clearer tool descriptions, better error messages, the right
+context. The loop rarely needs to be smarter, but the messages do need to be
+better. (Chapter 10 returns to this when we look at frameworks.)</p>
 <h2 id="stop-reasons-how-the-loop-knows-when-to-stop"><a class="header" href="#stop-reasons-how-the-loop-knows-when-to-stop">Stop reasons: how the loop knows when to stop</a></h2>
 <p>Each API response carries a <code>stop_reason</code> telling you why the model stopped
-generating. The loop is really a dispatch on this field:</p>
+generating. The loop decides what to do next based on this field:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -232,7 +231,7 @@ generating. The loop is really a dispatch on this field:</p>
 <tbody>
 <tr><td><code>tool_use</code></td><td>“I want tools run”</td><td>execute, append results, continue</td></tr>
 <tr><td><code>end_turn</code></td><td>“I’m done”</td><td>exit loop, show the user the text</td></tr>
-<tr><td><code>max_tokens</code></td><td>reply hit the length cap</td><td>continuation is truncated; handle it (retry higher, or continue)</td></tr>
+<tr><td><code>max_tokens</code></td><td>reply hit the length cap</td><td>reply was cut off; handle it (retry with a higher limit, or continue)</td></tr>
 <tr><td><code>refusal</code> / safety</td><td>model declined</td><td>exit, show the message</td></tr>
 </tbody>
 </table>
@@ -260,10 +259,11 @@ Hold that thought for chapter 5.)</p>
 information you deliver to the model, not an error you handle.</p>
 <p>In normal software, an exception is a problem for the <em>programmer</em>. In an
 agent, a failed command is a problem for the <em>model</em>, and the model is good
-at it. Send back the compiler error, the stack trace, the “file not found,”
-exactly as the tool produced it, and the model reads it and adjusts: fixes
-the typo in the path, installs the missing package, takes another approach.
-Agents debug themselves, but only if the loop delivers the failure.</p>
+at handling it. Send back the compiler error, the stack trace, the “file not
+found,” exactly as the tool produced it. The model reads that error and
+adjusts: it fixes the typo in the path, installs the missing package, takes
+another approach. Agents debug themselves, but only if the loop delivers the
+failure.</p>
 <p>Here are the three failure modes to avoid, from least to most common in the
 code I review:</p>
 <ul>
@@ -278,17 +278,17 @@ and its next step builds on a state it does not know about.</li>
 <p>The rule I follow is that a tool result is either the real output or the
 real error, marked as an error, with enough detail that a person could act
 on it. The model gets the same courtesy.</p>
-<p>I learned this while building the agent mode of MI Copilot. A file write
-failed, and the model never found out. It assumed the write had worked and
-kept editing on top of a file that did not hold what it thought. With no
-safeguard to catch it, the model corrupted the files.</p>
+<p>I learned this rule while building the agent mode of MI Copilot. A file
+write failed, and the model never found out. It assumed the write had worked
+and kept editing on top of a file that did not hold what it thought. With no
+safeguard to catch the failure, the model corrupted the files.</p>
 <p>The loop does need one limit, a maximum round count (say, 50). A model
 stuck alternating between two failing approaches will happily burn your API
 budget forever. When you hit the cap, stop and tell the user. The cap is a
 failure signal for you, not for the model.</p>
 <h2 id="react-the-loops-ancestor"><a class="header" href="#react-the-loops-ancestor">ReAct: the loop’s ancestor</a></h2>
 <p>You will run into the name <strong>ReAct</strong> (from <a href="https://arxiv.org/abs/2210.03629">a 2022 paper</a>, “Reasoning +
-Acting”), so let me place it for you.</p>
+Acting”), so let me explain where it fits.</p>
 <p>Before models were trained for tool use, we got agent behavior by prompt
 formatting. You instructed the model to answer in a rigid pattern:</p>
 <pre><code>Thought: I should check what files exist here.
@@ -297,14 +297,14 @@ Observation: main.py  test_main.py
 Thought: Now I should read main.py.
 Action: ...
 </code></pre>
-<p>The harness parsed the <code>Action:</code> line with string matching, executed it,
+<p>The harness parsed the <code>Action:</code> line with string matching, ran the action,
 appended a fake <code>Observation:</code> line, and called the model again. It was the
 same loop as ours, but with the tool protocol built from prose and hope. It
 broke whenever the model varied the wording, which was often.</p>
 <p>ReAct matters for two reasons. First, historically, its “reason, act,
-observe” cycle is what got baked into models during the RL training chapter
-2 described. Native tool calling is ReAct moved from the prompt into the
-weights, keeping the cycle while dropping the string parsing. Second, in
+observe” cycle is what got built into models during the RL training that
+chapter 2 described. Native tool calling is ReAct moved from the prompt into
+the weights, keeping the cycle while dropping the string parsing. Second, in
 practice, when you see a framework or tutorial teaching ReAct-style
 prompting today, you are looking at a technique for models that lack tool
 training, or at a tutorial older than it looks. With a modern model you get
@@ -339,7 +339,7 @@ Here is the main change:</p>
 </code></pre>
 <p>v3 also adds one new tool, <code>write_file</code>, so the agent can change the world
 as well as observe it. With three tools and one loop in about 90 lines
-total, this program can genuinely do things: try <code>"clone this repo, find out why the tests fail, and fix it"</code> on something small. Watching your own 90
+total, this program can do real work: try <code>"clone this repo, find out why the tests fail, and fix it"</code> on something small. Watching your own 90
 lines do that is the moment this field stops being mysterious.</p>
 <p>Run it and watch the shape of the transcript scroll by: tool call, result,
 tool call, result, text. That shape <em>is</em> the agent. Everything after this

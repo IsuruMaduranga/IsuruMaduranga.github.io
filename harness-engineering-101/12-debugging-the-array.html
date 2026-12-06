@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -226,7 +226,7 @@ defaults, a middleware reordering tools), your capture is wrong. A whole
 class of bugs comes from the gap between “what my code assembled” and
 “what left the machine.” This is also chapter 10’s transparency question
 in practice: if a framework will not let you see this point, you cannot
-debug it at this level.</li>
+debug at this level.</li>
 <li><strong>Capture responses too, especially <code>usage</code>.</strong> The response tells you the
 stop reason (chapter 4’s control signal), and usage tells you how the
 cache did, which is the next section.</li>
@@ -244,7 +244,7 @@ misplaced.</p>
 <p>The response’s <code>usage</code> block reports how the input was billed, including
 <code>cache_read_input_tokens</code>. This is where you verify that chapter 5’s
 caching actually works. On any round after the first, cache reads should be
-nearly the whole input. So plot it, or just print it per round:</p>
+nearly the whole input. So plot that number, or print it per round:</p>
 <pre><code>round 12: input 84,213 | cache_read 82,900 ✓
 round 13: input 86,120 | cache_read 0      ← something rewrote the prefix
 </code></pre>
@@ -253,8 +253,8 @@ else shows it</em>. There’s no error and no behavior change; it only costs
 money. The cause could be a timestamp that crept into the system prompt, a
 tool list serialized in a different order, or some feature that “helpfully”
 edited an old message. Before you hunt, diff the two captured requests. If
-the bytes are identical, the miss happened on the provider’s side, which it
-sometimes does. Production harnesses watch <code>cache_read_input_tokens</code>
+the bytes are identical, the miss was on the provider’s side, which happens
+sometimes. Production harnesses watch <code>cache_read_input_tokens</code>
 continuously.
 <a href="https://github.com/IsuruMaduranga/one-code">One Code</a> shows the cache-hit
 rate in its status line, on the theory that you should see this number
@@ -277,12 +277,12 @@ tool result lost the signature.”</li>
 <p>This is chapter 1’s “you can edit assistant messages and the model can’t
 tell,” used as a lab technique: you can edit <em>history itself</em> and
 ask “what would you have done if the past were this instead?” (Sampling is
-random, so run the interesting cases a few times; temperature 0 tightens it
-further where the model lets you set it. On models that sign their thinking
-blocks, remove the thinking blocks from the request before you edit it, or
-the provider rejects it.) A <code>replay.py</code> that loads, optionally tweaks, and resends a
-captured request is thirty lines, and it converts prompt debugging from
-folklore (“try rewording it?”) into experiments.</p>
+random, so run the interesting cases a few times; setting temperature to 0
+reduces that randomness further where the model allows it. On models that
+sign their thinking blocks, remove those blocks before you edit the request,
+or the provider rejects it.) A <code>replay.py</code> that loads, optionally tweaks,
+and resends a captured request is thirty lines, and it converts prompt
+debugging from folklore (“try rewording it?”) into experiments.</p>
 <h2 id="fidelity-tests-pinning-the-array-in-ci"><a class="header" href="#fidelity-tests-pinning-the-array-in-ci">Fidelity tests: pinning the array in CI</a></h2>
 <p>Capture and replay are interactive. The durable version is asserting the
 array’s shape in your test suite, so a test catches drift before a bill
@@ -297,11 +297,11 @@ into the next request; the deferred tool activated after search.</li>
 <li><strong>Placement:</strong> the tool schemas are in sorted order; the system prompt is
 exactly the text you expect; reminders land at the bottom (chapter 8),
 never the top.</li>
-<li><strong>Bytes:</strong> for prefix-critical regions, assert on the exact string. The
-same request twice must produce byte-identical prefixes; a session’s
-turn-2 prefix must extend turn-1’s. This is chapter 5 as a unit test, and
-it turns “someone’s refactor quietly broke caching” from a mystery into a
-red X.</li>
+<li><strong>Bytes:</strong> for parts where the prefix cannot change, assert on the exact
+string. The same request twice must produce byte-identical prefixes; a
+session’s turn-2 prefix must extend turn-1’s. This is chapter 5 as a unit
+test, and it turns “someone’s refactor quietly broke caching” from a
+mystery into a red X.</li>
 </ul>
 <p>One more fidelity variant from my own work: when the goal is <em>compatibility</em>
 (One Code aims to be Claude Code-compatible), you need a reference to
@@ -314,10 +314,10 @@ what your harness does.</p>
 <p>Two places the “look at the array” rule needs extra plumbing:</p>
 <p><strong>Subagents</strong> (chapter 7): the parent sees only the report, by design, so
 when a child returns a wrong answer, capture is your only window into its
-thirty rounds. Persist every child’s transcript (they are just arrays;
-sessions are files) keyed by the spawning tool call, and make them
-inspectable. From there, you find the round where the child went wrong, and
-the cause is usually one of the same three: never in its array (a bad task
+thirty rounds. Save every child’s transcript, keyed by the spawning tool
+call, so you can inspect each one (transcripts are just arrays; sessions are
+files). From there, you find the round where the child went wrong, and the
+cause is usually one of the same three: never in its array (a bad task
 briefing from the parent, most common), mangled in its array, or model
 failure.</p>
 <p><strong>The event side</strong> (chapters 8, 9): reminders and wakeups originate outside
@@ -325,11 +325,11 @@ any request, so log the <em>queue</em> too: what was enqueued, by whom, when it
 drained. The question “why did the model think a file changed?” is answered
 in the queue log; the array only shows the sentence that arrived.</p>
 <p>For teams, the grown-up form of all this is a tracing UI (LangSmith,
-Langfuse, OTel-based setups) that draws turns, tool calls, children, and
-token costs on a timeline. These are useful, and by all means adopt one.
-But a tracing UI is a <em>viewer</em> over exactly what this chapter built:
-captured requests, responses, and events. The capture is what lets you
-debug, and the UI makes it more convenient to look at.</p>
+Langfuse, OpenTelemetry-based setups) that draws turns, tool calls,
+children, and token costs on a timeline. Those tools are useful, and by all
+means adopt one. But a tracing UI is a <em>viewer</em> over what this chapter
+built: captured requests, responses, and events. The capture is what lets
+you debug, and the UI makes it more convenient to look at.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>When the model misbehaves, look at the request it actually received before
@@ -340,7 +340,7 @@ replay exactly, so you can edit one and rerun it.</li>
 cost bugs.</li>
 </ul>
 <p>Part III covered the ecosystem: what wraps the array, what extends it, and
-how to see it. Part IV starts with the question all this visibility was
+how to see it. Part IV starts with the problem all this visibility was
 preparing for: the loop can now act on the real world with real
 consequences, and some of what it wants to do, it should not be allowed to
 do.</p>

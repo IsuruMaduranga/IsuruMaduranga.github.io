@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -205,9 +205,9 @@ different answer to “which text, chosen how.”</strong></p>
 <h2 id="classic-rag-in-harness-terms"><a class="header" href="#classic-rag-in-harness-terms">Classic RAG, in harness terms</a></h2>
 <p>In this series’ vocabulary, the original pattern is that the harness
 retrieves before the model speaks. The user asks a question. The harness
-(not the model) searches a document store for relevant chunks, and the
-winners get pasted into the array next to the question. The model then
-answers, now “grounded” in text it was handed.</p>
+(not the model) searches a document store for relevant chunks and pastes
+the winners into the array next to the question. The model then answers,
+now “grounded” in text it was handed.</p>
 <pre><code class="language-python">def rag_answer(question):
     chunks = search(question, top_k=5)          # the harness decides
     context = "\n\n".join(c.text for c in chunks)
@@ -217,11 +217,10 @@ answers, now “grounded” in text it was handed.</p>
 </code></pre>
 <p>This is chapter 6’s memory-file injection, with a search step choosing
 what to inject. There is no loop, no tools, no agent. RAG predates all of
-them; it became the standard pattern for the GPT-3.5-era chatbot, where the
-model got
-exactly one shot at the array, so the harness had to guess, up front,
-everything the model might need. Call this the <strong>push</strong> model: the body
-guesses what’s needed and stuffs it into the array.</p>
+them and became the standard pattern for the GPT-3.5-era chatbot. In that
+setup, the model got one shot at the array, so the harness had to guess,
+up front, everything the model might need. Call this the <strong>push</strong> model:
+the body guesses what’s needed and stuffs it into the array.</p>
 <p>The famous machinery all lives inside that <code>search()</code> call. <strong>Embeddings</strong>:
 turn text into vectors such that similar meanings land near each other, so
 “how do I get my money back” finds the refunds policy despite sharing no
@@ -229,10 +228,11 @@ words. <strong>Chunking</strong>: split documents into retrievable pieces. <stro
 database</strong>: store the vectors, find nearest neighbors fast. This is all
 real engineering, but it’s <em>search-index engineering</em>: none of it touches
 the model or the loop. Embedding search is one search method among
-several, better than keyword search at synonyms and fuzz, worse at exact
-identifiers and rare tokens (which is why production search is usually
-<strong>hybrid</strong>: run both, merge). If you remember that an embedding index is
-“grep for meaning,” you know enough to build with it.</p>
+several, better than keyword search at synonyms and loose phrasing, and
+worse at exact identifiers and rare tokens. That tradeoff is why
+production search is usually <strong>hybrid</strong>: run both, merge. If you remember
+that an embedding index is “grep for meaning,” you know enough to build
+with it.</p>
 <h2 id="the-zoo-decoded"><a class="header" href="#the-zoo-decoded">The zoo, decoded</a></h2>
 <p>Each variant in that list answers “which text, chosen how” with one extra
 step:</p>
@@ -261,10 +261,10 @@ decision to the model.</p>
 <h2 id="push-vs-pull-the-real-dividing-line"><a class="header" href="#push-vs-pull-the-real-dividing-line">Push vs pull: the real dividing line</a></h2>
 <p>This series built an agent that reads files <em>on demand</em>: the model
 notices it needs <code>backoff.ts</code>, calls a tool, and the result lands in the
-array. Apply that to documents and you have <strong>agentic retrieval</strong>: expose
-<code>search_docs</code> as a chapter 3 tool, and let the <em>model</em> decide what to look
-up, read the results, and search again with a refined query if the first
-pass missed.</p>
+array. Apply that pattern to documents and you have <strong>agentic retrieval</strong>:
+expose <code>search_docs</code> as a chapter 3 tool. The <em>model</em> then decides what to
+look up, reads the results, and searches again with a refined query if the
+first pass missed.</p>
 <pre class="mermaid">flowchart TD
     subgraph push [PUSH, classic RAG]
         Q1[question] --&gt; S1[harness searches, guesses top-5]
@@ -281,13 +281,13 @@ pass missed.</p>
 </pre>
 
 <p>Push versus pull is the real dividing line in this whole subject, and the
-trade is exactly the one you already know from chapter 6 (“don’t inject
+tradeoff is the same one you already know from chapter 6 (“don’t inject
 what the model can fetch”):</p>
 <p><strong>Pull wins on quality</strong>, for the same reason a librarian beats a
-conveyor belt. The push harness must guess relevance from the question
-alone, in one shot, before any reasoning happens, and if it guesses wrong,
-the model answers confidently from the wrong pages. The pull model
-formulates its <em>own</em> queries mid-reasoning, sees the results, notices they
+conveyor belt. The push harness must guess what is relevant from the
+question alone, in one shot, before any reasoning happens. If it guesses
+wrong, the model answers confidently from the wrong pages. The pull model
+writes its <em>own</em> queries mid-reasoning, sees the results, notices they
 are off, and searches again, so the retrieval has a feedback loop in it.
 Multi-hop questions (“compare our refund policy with the one we had before
 the rebrand”) are nearly impossible to pre-fetch and natural to pull.</p>
@@ -299,10 +299,10 @@ document set, classic push RAG remains the correct engineering answer, and
 loop at all: batch pipelines, one-shot API products, strict latency
 budgets.</p>
 <p>So the design rule is to pull when reasoning should steer the reading,
-and push when the reading is predictable. The two also compose. A fine
-pattern is a cheap push (paste an obviously relevant page) plus pull tools
-for everything else. A coding agent already works this way: the memory
-file is push and grep is pull.</p>
+and push when the reading is predictable. You can also combine the two. A
+fine pattern is a cheap push (paste an obviously relevant page) plus pull
+tools for everything else. A coding agent already works this way: the
+memory file is push and grep is pull.</p>
 <p>The last connection is one chapter 7 promised: when the pulling gets long,
 do it in a subagent. Searching a large document set produces a lot of
 intermediate text and a short final answer, so fork a subagent, let the
@@ -314,17 +314,17 @@ sold.</p>
 what this series has tried to teach, even if you won’t build one tomorrow.
 From outside, RAG looks like a subfield, with its own acronym, vendors,
 and list of types to memorize. From inside the harness view, it’s fifteen
-chapters of familiar parts. There’s a stateless array (ch. 1) that must be
-filled and a budget (ch. 6) that forces selection, then push injection
-(ch. 6 memory, ch. 8 steering) or pull tools (ch. 3) in a loop (ch. 4),
-maybe forked (ch. 7). The only genuinely new piece is the search index
-with its quality knobs, and that isn’t an AI component at all.</p>
+chapters of familiar parts. There’s a stateless array (ch. 1) to fill and
+a budget (ch. 6) that forces you to choose. You fill it with push
+injection (ch. 6 memory, ch. 8 steering) or pull tools (ch. 3) in a loop
+(ch. 4), maybe forked (ch. 7). The only new piece is the search index with
+its quality knobs, and that isn’t an AI component at all.</p>
 <p>The same collapse happens to most of the field’s proper nouns when you
 look from in here: frameworks (ch. 10), MCP and skills (ch. 11),
 multi-agent systems (ch. 7), agentic this and autonomous that. The next
 acronym will arrive on schedule. When it does, ask the questions this
 series trained you to ask: <em>what ends up in the array? who decides, brain
-or body? what does it cost, and what enforces it?</em> Their answers tell you
+or body? what does it cost, and what enforces it?</em> Those answers tell you
 where anything fits.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>

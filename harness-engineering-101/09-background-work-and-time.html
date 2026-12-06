@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -208,10 +208,10 @@ something happened, not only because the user typed.</li>
 subroutine of the user’s keyboard and becomes something the harness
 schedules, like any other process.</p>
 <h2 id="half-one-tasks-that-outlive-the-tool-call"><a class="header" href="#half-one-tasks-that-outlive-the-tool-call">Half one: tasks that outlive the tool call</a></h2>
-<p>The harness side of this is ordinary systems programming. It keeps a
-<strong>task registry</strong>: a table of running background jobs, each with an ID, a
-status, and a buffer collecting output. Three tool-visible pieces make it
-work:</p>
+<p>The harness side of this is ordinary systems programming. The harness keeps
+a <strong>task registry</strong>: a table of running background jobs, each with an ID, a
+status, and a buffer collecting output. On the tool side, three pieces make
+it work:</p>
 <ul>
 <li>The <code>run_command</code> tool grows a <code>background</code> flag. With it set, the
 tool starts the process detached and returns <em>immediately</em> with a task ID:
@@ -220,7 +220,7 @@ tool starts the process detached and returns <em>immediately</em> with a task ID
 status. Keep it for reading output, and don’t let it become the way the
 model waits. A model that can peek at a running task will poll with it,
 which is the kitchen-timer problem again. The result should reach the
-model as a notification, as the next paragraphs show.</li>
+model as a notification.</li>
 <li>A <code>task_stop</code> tool: kill a job that is no longer wanted.</li>
 </ul>
 <pre class="mermaid">sequenceDiagram
@@ -262,11 +262,11 @@ it. There are three forms, each a step up from the last. Each one is a
 different <em>trigger</em> attached to the same wake-the-brain move:</p>
 <p><strong>Monitors: wake on condition.</strong> “Watch this log file for ERROR lines,”
 “tell me when the CI run finishes.” The harness watches cheaply
-(filesystem events, a polling thread, a webhook); when the condition
-trips, it injects a description of what happened and invokes the model.
-So the expensive brain sleeps while the cheap body watches. This turns the
-polling problem around exactly: with polling, the brain does the body’s
-waiting, and with monitors, the body does it.</p>
+(filesystem events, a polling thread, a webhook). When the condition is
+met, it injects a description of what happened and calls the model. So the
+expensive brain sleeps while the cheap body watches. This turns the polling
+problem around: with polling, the brain does the body’s waiting, and with
+monitors, the body does it.</p>
 <p><strong>Schedules: wake at a time.</strong> This is cron for agents. “Every morning,
 summarize new issues”; “in an hour, check the deploy.” The implementation
 is a timestamp in a table and a timer loop. The interesting design
@@ -279,24 +279,24 @@ conversations.</p>
 <code>schedule_wakeup</code> tool: “nothing to do until the deploy finishes, wake me
 in 10 minutes.” The model, mid-task, <em>chooses</em> to end the turn and name the
 condition for resuming. This is the agentic version of an await: the model
-yields, the harness resumes it. A self-paced loop mode can work this way:
-each wakeup, the model does an increment of work and schedules the
-next one, with the interval as its own judgment call (“CI takes ~8 minutes,
-so check once in 8 minutes, not sixteen times in 30 seconds”).</p>
-<p>Put plainly, chapter 4’s loop ran while <em>the model</em> had things to do, and
-chapter 9’s system runs while <em>anything</em> has things to do. User input
-becomes just one event source among several: task completions, file
-changes, timers, webhooks. Instead of running only when the user hits
-enter, the agent becomes a long-lived process driven by events.</p>
+yields, the harness resumes it. A self-paced loop mode can work this way.
+On each wakeup, the model does a step of work and schedules the next one,
+choosing the interval itself (“CI takes ~8 minutes, so check once in 8
+minutes, not sixteen times in 30 seconds”).</p>
+<p>Chapter 4’s loop ran while <em>the model</em> had things to do, and chapter 9’s
+system runs while <em>anything</em> has things to do. User input becomes just one
+event source among several: task completions, file changes, timers,
+webhooks. Instead of running only when the user hits enter, the agent
+becomes a long-lived process driven by events.</p>
 <h2 id="the-rules-that-keep-this-safe-and-sane"><a class="header" href="#the-rules-that-keep-this-safe-and-sane">The rules that keep this safe and sane</a></h2>
 <p>Long-running and self-waking agents amplify every earlier chapter’s
 concern, so the discipline matters more here:</p>
 <ul>
 <li><strong>Every wake costs money.</strong> An idle “check again every 60 seconds” loop
-is a space heater made of API calls. Match wake frequency to how fast the
-watched thing actually changes; prefer condition triggers over short
-timers; make no-change wakes cheap (a short array, or a cheap model,
-Appendix A).</li>
+is a space heater made of API calls. Match how often the agent wakes to
+how fast the watched thing changes, and prefer condition triggers over
+short timers. When a wake finds no change, keep it cheap with a short
+array or a cheap model (Appendix A).</li>
 <li><strong>Notifications, like all steering, must be true and traceable to their
 source.</strong> The model will act on “task b1 finished.” If the registry lies
 (a crashed watcher, a dropped exit code), the model builds on a false
@@ -319,10 +319,10 @@ way, make the choice on purpose.</li>
 <p>I did not write a v5; the interesting parts are threads and bookkeeping
 rather than new concepts, and the code would double in size for one
 chapter. If you want the exercise, it is a good one: add a <code>tasks</code> dict, a
-<code>background</code> flag that wraps <code>subprocess.Popen</code> and a reader thread,
-a <code>task_output</code> tool, and a check at the top of each user turn that drains
-finished-task notices into the next message. Every piece is standard
-Python. The epilogue’s full harness includes a minimal version.</p>
+<code>background</code> flag that wraps <code>subprocess.Popen</code> and a reader thread, and a
+<code>task_output</code> tool. Then add a check at the top of each user turn that
+drains notices of finished tasks into the next message. Every piece is
+standard Python. The epilogue’s full harness includes a minimal version.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>Slow work runs as a background task with an ID the model can check or

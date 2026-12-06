@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -190,15 +190,16 @@ tests pass” and the best it can do is guess. It cannot run, read or touch
 anything.</p>
 <p><strong>The patch:</strong> let the model emit a structured request, and have your
 program execute it. That is the entire idea behind tools, and more of
-modern AI rests on it than on any other trick. This chapter shows that it is
-just JSON on both ends.</p>
+modern AI rests on it than on any other trick. This chapter shows that tool
+use is just JSON on both ends.</p>
 <h2 id="the-contract"><a class="header" href="#the-contract">The contract</a></h2>
 <p>Tool use is a three-step contract between brain and body:</p>
 <ol>
 <li>You tell the model what functions exist (names, descriptions, parameter
-schemas). This goes in the request, next to your messages.</li>
-<li>The model, instead of answering in prose, may reply with a <strong>tool call</strong>:
-a block that names a function and provides arguments as JSON.</li>
+schemas). Those definitions go in the request, next to your messages.</li>
+<li>Instead of answering in plain text, the model may reply with a
+<strong>tool call</strong>: a block that names a function and provides arguments as
+JSON.</li>
 <li>Your program runs the real function, puts the output back into the array
 as a <strong>tool result</strong>, and calls the API again so the model can continue.</li>
 </ol>
@@ -257,11 +258,10 @@ of (or alongside) text:</p>
   ]
 }
 </code></pre>
-<p>Then you POST the whole array again. Two details are worth noting here.
-First, the tool result travels in a <code>user</code> message, so from the model’s
-point of view the world answers on the user’s channel. Second, this is
-chapter 1’s loop with one new block type, and nothing about the wire
-changed.</p>
+<p>Then you POST the whole array again. The tool result travels in a <code>user</code>
+message, so from the model’s point of view the world answers on the user’s
+channel. Tool use is chapter 1’s loop with one new block type, and nothing
+about the wire changed.</p>
 <p>The model produces clean, schema-matching JSON because, as chapter 2
 explained, it was RL-trained on a huge number of tool-call examples. You are
 not parsing free text and hoping. With strict mode switched on, providers
@@ -308,12 +308,12 @@ string goes back to the model as the tool result. Chapter 2 said models are
 trained to react to failure; chapter 4 builds the loop that lets them.
 Swallowing a tool error, or crashing on it, throws away the model’s best
 recovery signal.</p>
-<p>v2 handles exactly one tool call per turn, then returns to the prompt. Try
+<p>v2 handles one tool call per turn, then returns to the input prompt. Try
 it: ask “what files are in this directory?” and watch the model call
 <code>run_command</code> with <code>ls</code>. Then ask something that needs two steps, like
-“read the largest file here,” and watch it fail: it needs the result of
-<code>ls</code> before it can call <code>read_file</code>, but our program hands control back to
-you after one call. That failure is chapter 4.</p>
+“read the largest file here,” and watch it fail. The model needs the result
+of <code>ls</code> before it can call <code>read_file</code>, but our program hands control back
+to you after one call. That failure is chapter 4.</p>
 <h2 id="the-user-is-a-tool-too"><a class="header" href="#the-user-is-a-tool-too">The user is a tool too</a></h2>
 <p>Once you see tools as “the model requests, the world responds,” you can
 treat the human as part of that world too.</p>
@@ -334,9 +334,9 @@ treat the human as part of that world too.</p>
 <p>The implementation renders the question, waits for input, and returns the
 answer as an ordinary tool result. That is <strong>human-in-the-loop</strong> at its
 simplest. The person is one more thing the body can consult, on the same
-wire format as the filesystem. The multiple-choice question dialogs you see
-in coding agents such as Claude Code work this way, with no special
-mechanism or separate channel. The model learned when to ask a person the same way it learned when
+wire format as the filesystem. Coding agents such as Claude Code show
+multiple-choice questions this way, with no special mechanism or separate
+channel. The model learned when to ask a person the same way it learned when
 to read a file.</p>
 <p>There is a second, more important place humans enter the loop: approval.
 “The model asked to run <code>rm -rf</code>; should the body obey?” That is a harness
@@ -355,15 +355,15 @@ shape.</p>
 <blockquote>
 <p><strong>Sidebar: server-side tools.</strong> Some tools run without any harness code.
 Ask Anthropic’s API for <code>web_search</code> and the <em>provider’s</em> infrastructure
-executes the search during the request, splices the results into the
+executes the search during the request, inserts the results into the
 conversation, and bills you for the tokens. The array you get back shows
 the tool round already resolved. The contract is the same, but the
 provider’s body did the work, with limbs you did not build. The tradeoff
-is control: you cannot gate, log, or modify a server-side tool call while
+is control: you cannot block, log, or modify a server-side tool call while
 it runs, and your permission system (chapter 13) never sees it. The most
-you get is a limit set in the request, such as a list of allowed domains. It’s convenient for
-search; think twice before accepting it for anything that touches your
-systems.</p>
+you get is a limit set in the request, such as a list of allowed domains.
+Server-side tools are convenient for search; think twice before using them
+for anything that touches your systems.</p>
 </blockquote>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -195,7 +195,7 @@ of that file is now stale, and nothing tells it.</li>
 <li>A standing rule (“never commit without asking”) was stated 80,000 tokens
 ago. Context rot (chapter 6) means it has effectively faded.</li>
 <li>The task has twelve steps, and around step seven the model, deep in a
-debugging rabbit hole, loses the thread of what remains.</li>
+debugging rabbit hole, loses track of the remaining steps.</li>
 </ul>
 <p>In a chat product, none of this matters; the human course-corrects every
 turn. In an agent running forty rounds unattended, the drift builds up. The
@@ -235,8 +235,8 @@ restated at the bottom beats a rule buried at the top. That’s also why a
 reminder actually fixes context rot, instead of just passing a message
 along.</li>
 <li><strong>Timing.</strong> The system prompt is set per request, but what you usually
-want is to react to an <em>event</em> between two rounds, which is exactly
-where the next user-side message is about to be built anyway.</li>
+want is to react to an <em>event</em> between two rounds, when the harness is
+already building the next user-side message anyway.</li>
 </ol>
 <p>The important discipline is to send all steering through a queue
 instead of pasting strings into the array one at a time. A production
@@ -251,23 +251,23 @@ needs to tell the model something goes through it. When you build a
 harness, build the queue early; you will be surprised how many features
 turn out to be “enqueue a reminder.”</p>
 <h2 id="what-production-harnesses-steer-with"><a class="header" href="#what-production-harnesses-steer-with">What production harnesses steer with</a></h2>
-<p>To keep this concrete, here are the kinds of reminders a production coding
-agent injects:</p>
+<p>Here are the kinds of reminders a production coding agent injects:</p>
 <ul>
 <li><strong>File-change notices.</strong> A watcher detects that an open file changed on
-disk; next round, the model is told which file, and that its cached
-picture is stale. (This pairs with a deterministic guard in chapter 13
-that <em>blocks</em> edits based on stale reads. Both exist because informing
-the brain and blocking the hand are separate jobs.)</li>
-<li><strong>Rule refreshers.</strong> Standing constraints re-attached near critical
-moments rather than trusted to survive from the top of the array.</li>
+disk; next round, the harness tells the model which file changed and that
+its cached picture is stale. (This pairs with a deterministic guard in
+chapter 13 that <em>blocks</em> edits based on stale reads. Both exist because
+informing the brain and blocking the hand are separate jobs.)</li>
+<li><strong>Rule refreshers.</strong> The harness repeats standing constraints near
+critical moments instead of trusting them to survive from the top of the
+array.</li>
 <li><strong>Session context.</strong> The memory file (chapter 6) itself arrives wrapped in
 a system-reminder block inside the first user message: labeled machine
 context on the user channel, top of conversation but <em>not</em> in the system
 prompt.</li>
 <li><strong>Mode changes.</strong> “The user switched you to plan mode; don’t edit files
-until further notice” is a reminder, not a new system prompt, for exactly
-the caching reason above.</li>
+until further notice” is a reminder, not a new system prompt, for the
+same caching reason.</li>
 </ul>
 <p>The general pattern is that <strong>events in the body become sentences in the
 array.</strong> That is the whole interface between the harness’s event-driven
@@ -297,15 +297,15 @@ ended up turning the task list off by default, because in my test sessions
 no model was using it. The pattern is still worth knowing, and it is the
 cleanest example of self-steering I have.</p>
 <h2 id="steering-the-other-brain-openais-developer-role"><a class="header" href="#steering-the-other-brain-openais-developer-role">Steering the other brain: OpenAI’s developer role</a></h2>
-<p>One more thread to connect is the <code>developer</code> role in OpenAI’s newer API,
-distinct from <code>user</code> and the now-deprecated <code>system</code> name. It carries
-messages from the application author, with authority above the user’s and
-below the platform’s. If you are targeting OpenAI models, mid-conversation
-harness guidance can ride as a developer message instead of a tagged block
-inside a user message. That is the same idea this chapter built by
-convention, made an official part of the wire format. Anthropic has since
-added the same thing: its newer models accept <code>system</code> messages in the
-middle of a conversation, with placement rules of their own.</p>
+<p>The <code>developer</code> role in OpenAI’s newer API is distinct from <code>user</code> and the
+now-deprecated <code>system</code> name. It carries messages from the application
+author, with authority above the user’s and below the platform’s. If you are
+targeting OpenAI models, the harness can send mid-conversation guidance as a
+developer message instead of a tagged block inside a user message. That is
+the same idea this chapter built by convention, made an official part of the
+wire format. Anthropic has since added the same thing: its newer models
+accept <code>system</code> messages in the middle of a conversation, with placement
+rules of their own.</p>
 <p>There are two caveats, and the first is the one chapter 2 keeps insisting
 on: the roles’ authority ordering is <em>trained</em> behavior, and nothing
 enforces it. A developer message isn’t a security boundary either. Second,
@@ -321,11 +321,12 @@ feature is the same convention, standardized.</p>
 a real failure mode. Every reminder spends tokens, and a model buried in
 machine-generated notes starts treating them like background noise.
 Reminders keep their effect when they are rare, specific and true. I use
-two simple rules: trigger a reminder from an <em>event</em> rather than a schedule
-(“file changed,” not “every round, remind it to be careful”), and if you
-find yourself injecting the same reminder constantly, move that content
-into the system prompt or a tool description instead. A reminder you need
-all the time points to a design problem, and more steering won’t fix it.</p>
+two simple rules. First, trigger a reminder from an <em>event</em> rather than a
+schedule (“file changed,” not “every round, remind it to be careful”).
+Second, if you find yourself injecting the same reminder constantly, move
+that content into the system prompt or a tool description instead. A
+reminder you need all the time points to a design problem, and more
+steering won’t fix it.</p>
 <p>My clearest case of over-steering was read-before-write. A harness should
 refuse an edit to a file the model has not read, with a tool error and a
 reminder to read it first. Otherwise the model edits from memory. I once
@@ -333,7 +334,7 @@ applied that rule to every file, including files the model had created a
 moment earlier. So the model would create a file, try to edit it, get
 refused, read back what it had written, and only then edit. Now creating a
 file needs no read, and a file the model just wrote counts as read, so it
-can edit it straight away.</p>
+can edit that file right away.</p>
 <h2 id="what-you-now-know"><a class="header" href="#what-you-now-know">What you now know</a></h2>
 <ul>
 <li>The harness steers a running loop by appending reminders near the bottom

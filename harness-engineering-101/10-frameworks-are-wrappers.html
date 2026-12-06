@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -193,11 +193,11 @@ vocabulary: chains, runnables, graphs, crews, executors. A newcomer comes away
 thinking agents are a specialist skill with a steep learning curve, and
 that these frameworks hold something you couldn’t build yourself.</p>
 <p>You have spent nine chapters building what they contain. This chapter is a
-decoder ring: for each kind of framework vocabulary, what it maps to in the
-toy harness. This is not an attack on them; several of these libraries are
-good, and I will say when to use them. But evaluate them the way you’d
-evaluate any dependency: know what the job is first, instead of adopting one
-because it looks mysterious.</p>
+decoder ring: it shows what each framework term maps to in the toy harness.
+This is not an attack on them; several of these libraries are good, and I
+will say when to use them. But evaluate them the way you’d evaluate any
+dependency: know what the job is first, instead of adopting one because it
+looks mysterious.</p>
 <h2 id="the-decoder-ring"><a class="header" href="#the-decoder-ring">The decoder ring</a></h2>
 <div class="table-wrapper">
 <table>
@@ -223,11 +223,11 @@ because it looks mysterious.</p>
 </div>
 <p>The last row deserves a sentence, because “chains” and “graphs” carry the
 most mystery. A LangChain chain is function composition: do A, feed its
-output to B. A LangGraph graph is a state machine whose nodes call models. Both are
-things Python already does with functions and <code>if</code>. The frameworks add
-observability hooks, retries, and parallelism conveniences on top; useful,
-but the <em>concept</em> is control flow you have written since your first year of
-programming.</p>
+output to B. A LangGraph graph is a state machine whose nodes call models.
+Both are things Python already does with functions and <code>if</code>. The frameworks
+add observability hooks, retries, and helpers for running steps in parallel;
+they are useful, but the <em>concept</em> is control flow you have written since
+your first year of programming.</p>
 <h2 id="why-frameworks-look-bigger-than-they-are"><a class="header" href="#why-frameworks-look-bigger-than-they-are">Why frameworks look bigger than they are</a></h2>
 <p>The ecosystem feels heavy because of its history. In the GPT-3.5 era,
 the models were much less capable, so the harness had to do more:
@@ -236,7 +236,7 @@ task, chains of small calls because one call could not carry a multi-step
 task. LangChain (2022) is a museum of that era’s necessary tricks, kept
 alive by compatibility. Then the RL training described in chapter 2 moved
 the hard parts <em>into the models</em>: tool calling replaced output parsing,
-long contexts replaced elaborate chain topologies, trained agentic behavior
+long contexts replaced complex chains, and trained agentic behavior
 replaced hand-built planning loops. The frameworks did not shrink when the
 models grew; they pivoted to orchestration, observability, and enterprise
 integration, and the vocabulary stayed.</p>
@@ -245,22 +245,22 @@ a custom harness over the raw API. So are most serious coding agents, and
 so is <a href="https://github.com/IsuruMaduranga/one-code">One Code</a> (over a
 minimal general-purpose runtime, pi). The Claude Agent SDK that Anthropic
 ships is a <em>thin</em> layer: the loop, tool dispatch and context management,
-which is chapters 4 and 6 productized. And the field is moving toward
-models plus a thin harness, and away from deep abstraction stacks.</p>
+which is chapters 4 and 6 packaged as a product. And the field is moving
+toward models plus a thin harness, and away from deep abstraction stacks.</p>
 <h2 id="the-real-costs-and-the-real-benefits"><a class="header" href="#the-real-costs-and-the-real-benefits">The real costs and the real benefits</a></h2>
 <p>My rule is to use small, transparent layers and stay skeptical of any layer
 that wants to own the array. Here is what you actually get from a framework,
 and what it costs.</p>
 <p><strong>Worth paying for:</strong></p>
 <ul>
-<li><strong>Provider abstraction</strong> when you genuinely serve multiple model vendors:
-someone maintains the dialect zoo (ch. 1’s table, times every provider)
-so you don’t.</li>
+<li><strong>Provider abstraction</strong> when you serve multiple model vendors: someone
+maintains the dialect zoo (ch. 1’s table, times every provider) so you
+don’t.</li>
 <li><strong>The boring plumbing</strong>: retries, rate-limit backoff, streaming plumbing,
 usage accounting (Appendix D), written once and tested by thousands of
 users.</li>
 <li><strong>Observability integrations</strong>: tracing UIs that show every request and
-response, which chapter 12 will convince you that you need in some form.</li>
+response; chapter 12 will convince you that you need them in some form.</li>
 <li><strong>Team legibility</strong>: a known framework is documentation. A new hire who
 knows LangGraph reads your LangGraph app.</li>
 </ul>
@@ -268,11 +268,11 @@ knows LangGraph reads your LangGraph app.</li>
 chapter of this series has been about controlling what enters the array, in
 what order, with what byte stability. A framework that “manages the prompt
 for you” is managing your caching (ch. 5), your steering (ch. 8), and your
-context budget (ch. 6), according to its idea of what those should be, often
-invisibly. A common failure goes like this: your agent misbehaves, the fix
-requires knowing exactly what was sent to the model, and you spend a day
-digging through abstraction layers to find the actual bytes on the wire. If
-the framework makes the outgoing request easy to see and shape, the price is
+context budget (ch. 6). It decides how all three work, often invisibly. A
+common failure goes like this: your agent misbehaves, the fix requires
+knowing exactly what was sent to the model, and you spend a day digging
+through abstraction layers to find the actual bytes on the wire. If the
+framework makes the outgoing request easy to see and shape, the price is
 small. If it hides the request as an implementation detail, it makes
 debugging and tuning the harness much harder.</p>
 <p>I have built harnesses both ways: on the raw OpenAI SDK for MI Copilot, on
@@ -285,12 +285,12 @@ adopt one to avoid learning what it wraps, because what it wraps is nine
 short chapters.</p>
 </blockquote>
 <h2 id="how-to-read-an-unfamiliar-framework-in-ten-minutes"><a class="header" href="#how-to-read-an-unfamiliar-framework-in-ten-minutes">How to read an unfamiliar framework in ten minutes</a></h2>
-<p>What this chapter is really teaching is how to place the next framework
-when it arrives (there will be a next one), instead of learning it from
-scratch. Ask four questions of its documentation:</p>
+<p>This chapter teaches you how to read the next framework when it arrives
+(there will be a next one), instead of learning it from scratch. Ask four
+questions when you read its documentation:</p>
 <ol>
 <li><strong>Where is the loop?</strong> Find the code that calls the model repeatedly on
-<code>tool_use</code>. Everything is oriented around it.</li>
+<code>tool_use</code>. Everything is built around that loop.</li>
 <li><strong>Who builds the array?</strong> Can you see and modify the final request
 (messages, order, system prompt) before it is sent? This is the
 transparency question, and it is the make-or-break one.</li>

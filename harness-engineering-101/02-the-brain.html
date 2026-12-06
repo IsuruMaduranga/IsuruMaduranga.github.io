@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "ayu";
-            window.path_to_searchindex_js = "searchindex-52336969.js";
+            window.path_to_searchindex_js = "searchindex-b430ba10.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-74aac8dd.js"></script>
@@ -194,23 +194,21 @@ again. The model has no goals and no memory, and nothing is saved between
 calls.</p>
 <p>(By “serving layer” I mean the code that runs the model for you: the
 provider’s inference stack. The model itself only outputs the
-probabilities; choosing a token from them is a separate step done by that
-code, which is why you can change how random it is per request. We will
-come back to that in a moment.)</p>
-<p>The rest of this chapter explains one idea. Three stages of training were
-added on top of that single operation, and that training history predicts
-almost every behavior that will surprise you later: why the model
-hallucinates, why it follows the system prompt, why tool calls come out as
-valid JSON, and why “thinking” works.</p>
+probabilities. That code picks a token from them in a separate step, which
+is why you can change how random the choice is per request.)</p>
+<p>Three stages of training were added on top of next-token prediction, and
+that training history predicts almost every behavior that will surprise you
+later: why the model hallucinates, why it follows the system prompt, why
+tool calls come out as valid JSON, and why “thinking” works.</p>
 <p>You do not need to know how to build a model to build a harness, the same
 way you do not need to be a brain surgeon to be a physical therapist. But
 you do need this much. This chapter has no code. It is the shortest mental
 model of an LLM that is still useful for harness work.</p>
 <h2 id="one-operation-repeated"><a class="header" href="#one-operation-repeated">One operation, repeated</a></h2>
-<p>An LLM does exactly one thing: given a sequence of tokens, it outputs a
-probability for every possible next token. The serving layer does the rest:
-it picks one, appends it, and runs the model again, over and over. That
-loop, run until a stop condition, is text generation. The model produces the
+<p>An LLM does one thing: given a sequence of tokens, it outputs a probability
+for every possible next token. The serving layer does the rest: it picks
+one, appends it, and runs the model again, over and over. That loop, run
+until a stop condition, is text generation. The model produces the
 probabilities; the code around it does the picking and the looping.</p>
 <p>Here are the three terms that matter most:</p>
 <ul>
@@ -221,7 +219,7 @@ windows, prices, speed.</li>
 probabilities. Temperature 0 means always pick the most likely token.
 Higher values mean more variety. For agents you want the probable action,
 not the creative one, so low temperature was the usual advice. Some
-current reasoning models fix this setting or reject it, so check the
+current reasoning models lock this setting or reject it, so check the
 provider’s documentation before you rely on it.
 (That’s the proof that the picking happens outside the model. Temperature
 is a setting you send with each request, so the same model can pick
@@ -256,13 +254,13 @@ knowledge into its weights.</p>
 <li><strong>Why the model knows things.</strong> Facts, APIs and idioms were in the
 training text.</li>
 <li><strong>Why it hallucinates.</strong> The model learned to produce text that <em>sounds
-likely</em>, not text that is true. When the real answer was not in its
-training data, or it cannot recall it, the most likely next words are
-still a smooth, confident sentence. Hallucination is the training goal
-working exactly as designed on a question the model cannot answer, so it
-is neither a bug nor a lie. You cannot remove this with a clever prompt.
-You can only design around it, which is why harnesses feed the model facts
-(file contents, tool results) instead of trusting its memory.</li>
+likely</em>, not text that is true. When the real answer was not in the
+training data, or the model cannot recall it, the most likely next words
+are still a smooth, confident sentence. Hallucination is the training goal
+working as designed on a question the model cannot answer, so it is
+neither a bug nor a lie. You cannot remove hallucination with a clever
+prompt. You can only design around it, which is why harnesses feed the
+model facts (file contents, tool results) instead of trusting its memory.</li>
 <li><strong>Why the knowledge cutoff exists.</strong> The training text was collected up to
 some date. Everything after that date must come in through the array.</li>
 </ul>
@@ -287,16 +285,17 @@ sending the model text shaped like the conversations it was trained to
 continue.</li>
 </ul>
 <h3 id="rl-on-tasks-where-agents-come-from"><a class="header" href="#rl-on-tasks-where-agents-come-from">RL on tasks: where agents come from</a></h3>
-<p>RL on tasks is the newest stage. The model practices multi-step tasks
-(coding, browsing, math) and is rewarded for outcomes: the test passed, the
-answer was right. This is reinforcement learning, and it is where “agentic”
-behavior comes from. Three learned skills matter most for this series:</p>
+<p>Reinforcement learning (RL) on tasks is the newest stage. The model
+practices multi-step tasks (coding, browsing, math) and is rewarded for
+outcomes: the test passed, the answer was right. That training is where
+“agentic” behavior comes from. Three learned skills matter most for this
+series:</p>
 <ul>
-<li><strong>Tool use.</strong> Models emit tool calls as clean, schema-matching JSON
-because they were explicitly trained on a huge number of examples of doing
-so. By default the API does not enforce your schema with a parser. The
-model <em>learned</em> the format. (Providers also offer a strict mode that does
-hold the output to your schema.) This is why chapter 3 will look surprisingly easy.</li>
+<li><strong>Tool use.</strong> Models emit tool calls as clean JSON that matches a schema
+because they were trained on a huge number of examples. By default the API
+does not enforce your schema with a parser. The model <em>learned</em> the
+format. (Providers also offer a strict mode that does hold the output to
+your schema.) This is why chapter 3 will look surprisingly easy.</li>
 <li><strong>Thinking.</strong> Modern models can emit reasoning before their answer,
 wrapped in special blocks (Anthropic calls it extended thinking; you may
 see <code>&lt;thinking&gt;</code> tags in older setups). There is no separate reasoning
@@ -314,10 +313,10 @@ to try a different approach, because retrying blindly did not earn reward
 during training. Chapter 4 leans on this: feeding failures back into the
 array is half of what makes agents work.</li>
 </ul>
-<p>In practice, across all three stages, when the model behaves well, it is
-because someone trained it to; when it behaves badly, no message in your
-array fully overrides that. A harness works <em>with</em> those trained
-behaviors, because it cannot install new ones.</p>
+<p>Across all three stages, when the model behaves well, it is because someone
+trained it to; when it behaves badly, no message in your array fully
+overrides its training. A harness works <em>with</em> those trained behaviors,
+because it cannot install new ones.</p>
 <h2 id="more-than-text-modalities"><a class="header" href="#more-than-text-modalities">More than text: modalities</a></h2>
 <p>Modern models accept images and documents. It is natural to assume a
 separate vision system is involved, but for harness engineering purposes,
@@ -347,13 +346,14 @@ good news, because you can build the body.</p>
 <li><strong>The model is a pure function.</strong> Given the same array in, you get the
 same probability distribution out. All state lives on your side.</li>
 <li><strong>Trust retrieval over recall.</strong> Model weights hallucinate, while tool
-results do not. Feed the brain ground truth instead of asking it to
+results do not. Feed the brain the facts instead of asking it to
 remember.</li>
 <li><strong>Roles work because of training, not enforcement.</strong> The system prompt is
 strong guidance, not an access-control system. Chapter 13 treats it
 accordingly.</li>
 <li><strong>Tool calling and thinking are trained skills.</strong> You get them by asking
-in the format the model was trained on, which the provider documents.</li>
+in the format the model was trained on, as shown in the provider’s
+documentation.</li>
 <li><strong>Everything is tokens in one sequence.</strong> Images, thinking and tool
 calls are all blocks, and every one is counted and paid for.</li>
 <li><strong>Errors are useful input.</strong> The model was trained to react to failure,
